@@ -303,5 +303,58 @@ console.log('\nTest 19 — contentPieceMonth : règle partagée dashboard/fiche 
   )
 }
 
+console.log('\nTest 20 — pause mensuelle (client_monthly_quotas, règle 8) : le backlog reste dû')
+{
+  // Cardinal : backlog de 3 à l'entrée de décembre (perMonth 4, 1 livrée en
+  // novembre sur 4 dus, pas d'historique avant). Override décembre = 0
+  // (pause) : le due de décembre ne doit ajouter AUCUN nouveau quota, mais
+  // les 3 en retard restent pleinement dus et comptent dans le badge.
+  const delivered = Array(1).fill(m('2026-11'))
+  const overrides = new Map([['2026-12', 0]])
+  const r = computeDeliverableTypeState({
+    perMonth: 4, startMonth: m('2026-11'), targetMonth: m('2026-12'), currentMonth: m('2026-12'),
+    deliveredMonths: delivered, monthlyQuotaOverrides: overrides,
+  })
+  assertEqual(r.quota, 0, 'décembre (pause) : quota effectif = 0')
+  assertEqual(r.due, 3, 'décembre (pause) : à livrer = 0 (quota en pause) + 3 (backlog de novembre) = 3')
+  assertEqual(r.delivered, 0, 'décembre : rien livré jusqu\'ici')
+  assertEqual(r.late, 3, 'décembre (en cours, pause) : badge = backlog (3) − livré ce mois (0) = 3, le retard ne disparaît jamais')
+}
+
+console.log('\nTest 21 — reprise le mois suivant : le quota par défaut revient, le reliquat de la pause reste dû')
+{
+  // Suite du test 20 : rien livré en décembre (toujours en pause), on
+  // regarde janvier — aucun override pour janvier, le quota par défaut (4)
+  // s'applique de nouveau, par-dessus le backlog de 3 inchangé (rien livré
+  // en décembre pour le réduire).
+  const delivered = Array(1).fill(m('2026-11'))
+  const overrides = new Map([['2026-12', 0]])
+  const r = computeDeliverableTypeState({
+    perMonth: 4, startMonth: m('2026-11'), targetMonth: m('2027-01'), currentMonth: m('2027-01'),
+    deliveredMonths: delivered, monthlyQuotaOverrides: overrides,
+  })
+  assertEqual(r.quota, 4, 'janvier : aucun override → quota par défaut (4) de retour')
+  assertEqual(r.due, 7, 'janvier : à livrer = 4 (quota repris) + 3 (reliquat de la pause de décembre) = 7')
+  assertEqual(r.late, 3, "janvier (en cours) : badge = backlog (3) — le nouveau quota de janvier n'y entre jamais")
+}
+
+console.log('\nTest 22 — mois sans override : comportement strictement identique au calcul par défaut')
+{
+  // Une map d'overrides existe (ex. le client a une pause ailleurs dans son
+  // historique) mais ne contient PAS le mois ciblé — doit redonner
+  // exactement le même résultat que sans aucune override (non-régression).
+  const delivered = Array(4).fill(m('2026-10'))
+  const overrides = new Map([['2027-06', 0]]) // pause lointaine, hors de ce calcul
+  const withOverridesMap = computeDeliverableTypeState({
+    perMonth: 6, startMonth: m('2026-10'), targetMonth: m('2026-11'), currentMonth: m('2026-11'),
+    deliveredMonths: delivered, monthlyQuotaOverrides: overrides,
+  })
+  const withoutOverridesMap = computeDeliverableTypeState({
+    perMonth: 6, startMonth: m('2026-10'), targetMonth: m('2026-11'), currentMonth: m('2026-11'),
+    deliveredMonths: delivered,
+  })
+  assertEqual(JSON.stringify(withOverridesMap), JSON.stringify(withoutOverridesMap), 'mois sans override dans la map : résultat identique au calcul sans override')
+}
+
 console.log(failures === 0 ? '\n✅ Tous les tests passent.' : `\n❌ ${failures} test(s) en échec.`)
 process.exitCode = failures === 0 ? 0 : 1

@@ -25,6 +25,13 @@
 //  7. Mêmes règles pour short_form et long_form (soldes indépendants). Tout
 //     contenu livré avant le mois de départ du client est ignoré (ni dû, ni
 //     livré, ni crédit).
+//  8. Quota mensuel variable (client_monthly_quotas, migration 055) : le
+//     quota d'un mois donné = l'override de ce mois s'il existe, sinon le
+//     quota par défaut du client. Un override à 0 = pause : ce mois-là
+//     n'ajoute RIEN au dû (le quota du mois est 0), mais le retard déjà
+//     accumulé avant ce mois reste dû intégralement — seul le *nouveau*
+//     quota est annulé, jamais le backlog hérité. Le mois suivant sans
+//     override, le quota par défaut reprend normalement.
 //
 // Testé par scripts/test-deliverables.mts.
 // ══════════════════════════════════════════════════════════════════════════════
@@ -84,7 +91,7 @@ export function monthsBetweenInclusive(start: MonthKey, end: MonthKey): number {
 }
 
 export interface DeliverableTypeResult {
-  quota: number            // livrables/mois pour ce type (deliverables_short_form ou _long_form)
+  quota: number            // quota EFFECTIF du mois affiché (override client_monthly_quotas s'il existe, sinon deliverables_short_form/_long_form — règle 8) ; peut être 0 pendant une pause même si due > 0 (backlog hérité)
   due: number              // "à livrer" affiché = quota(M) + backlog — jamais réduit par le crédit
   delivered: number        // "livré" affiché = livrés dans M + crédit
   backlog: number          // B — retard hérité des mois avant M (inclut l'ajustement manuel positif)
@@ -94,22 +101,45 @@ export interface DeliverableTypeResult {
 }
 
 export interface DeliverableTypeParams {
-  perMonth: number              // deliverables_short_form ou deliverables_long_form
+  perMonth: number              // deliverables_short_form ou deliverables_long_form — défaut quand aucun override n'existe pour un mois
   startMonth: MonthKey          // mois de départ du client pour ce calcul
   targetMonth: MonthKey         // mois affiché (peut être un mois passé ou futur)
   currentMonth: MonthKey        // mois réel "aujourd'hui" — distingue un mois de targetMonth entièrement passé d'un mois en cours/futur (règles 1 et 5)
   deliveredMonths: MonthKey[]   // un élément par contenu "filme" ou "publie" de ce type, son mois assigné
   manualAdjustment?: number     // + ou - ajouté au backlog (deliverables_short/long_adjustment, migration 051) — corrige les cas où l'historique réel ne colle pas aux content_pieces, sans en modifier aucun. Défaut 0.
+  monthlyQuotaOverrides?: Map<string, number> // client_monthly_quotas (migration 055) — clé monthKeyToParam('YYYY-MM'), valeur = quota de CE mois (0 = pause). Mois absent de la map = défaut (perMonth). Règle 8.
+}
+
+// Quota effectif d'un mois donné : l'override s'il existe pour ce mois
+// (même une valeur à 0, donc `!== undefined`, jamais `??`), sinon le défaut.
+function quotaForMonth(perMonth: number, overrides: Map<string, number> | undefined, month: MonthKey): number {
+  const override = overrides?.get(monthKeyToParam(month))
+  return override !== undefined ? override : perMonth
+}
+
+// Somme des quotas effectifs (overrides pris en compte) de `startMonth` à
+// `uptoMonth` inclus — remplace `perMonth * monthsElapsed` dès qu'un ou
+// plusieurs mois de la période ont un quota différent du défaut.
+function cumulativeDue(perMonth: number, overrides: Map<string, number> | undefined, startMonth: MonthKey, uptoMonth: MonthKey): number {
+  let total = 0
+  let cur = startMonth
+  while (compareMonthKeys(cur, uptoMonth) <= 0) {
+    total += quotaForMonth(perMonth, overrides, cur)
+    cur = addMonths(cur, 1)
+  }
+  return total
 }
 
 export function computeDeliverableTypeState(params: DeliverableTypeParams): DeliverableTypeResult {
-  const { perMonth, startMonth, targetMonth, currentMonth, deliveredMonths, manualAdjustment = 0 } = params
+  const { perMonth, startMonth, targetMonth, currentMonth, deliveredMonths, manualAdjustment = 0, monthlyQuotaOverrides } = params
+
+  const effectiveQuota = quotaForMonth(perMonth, monthlyQuotaOverrides, targetMonth)
 
   const monthsElapsed = monthsBetweenInclusive(startMonth, targetMonth)
   if (monthsElapsed <= 0) {
     // Mois antérieur au départ du client — rien n'est dû, rien n'est compté
     // comme livré pour ce calcul (pas de retard "fictif" avant le départ).
-    return { quota: perMonth, due: 0, delivered: 0, backlog: 0, credit: 0, late: 0, manualAdjustment }
+    return { quota: effectiveQuota, due: 0, delivered: 0, backlog: 0, credit: 0, late: 0, manualAdjustment }
   }
 
   // Un contenu livré pour un mois antérieur au départ du client ne compte
@@ -127,16 +157,18 @@ export function computeDeliverableTypeState(params: DeliverableTypeParams): Deli
   const monthsElapsedPrev = monthsBetweenInclusive(startMonth, prevMonth)
   let balancePrev = 0
   if (monthsElapsedPrev > 0) {
-    const dueCumulativePrev = perMonth * monthsElapsedPrev
+    const dueCumulativePrev = cumulativeDue(perMonth, monthlyQuotaOverrides, startMonth, prevMonth)
     const deliveredCumulativePrev = deliveredMonths.filter(m => isCounted(m) && compareMonthKeys(m, prevMonth) <= 0).length
     balancePrev = dueCumulativePrev - deliveredCumulativePrev + manualAdjustment
   }
   const backlog = Math.max(0, balancePrev)
   const credit = Math.max(0, -balancePrev)
 
-  // Règle 4 : "à livrer" ajoute le backlog au quota (jamais réduit par le
-  // crédit) ; "livré" affiché ajoute le crédit à ce qui a été livré ce mois.
-  const due = perMonth + backlog
+  // Règle 4 : "à livrer" ajoute le backlog au quota EFFECTIF du mois (jamais
+  // réduit par le crédit) ; "livré" affiché ajoute le crédit à ce qui a été
+  // livré ce mois. Règle 8 : un override à 0 annule le quota de M lui-même
+  // mais jamais le backlog hérité des mois précédents.
+  const due = effectiveQuota + backlog
   const delivered = deliveredInTargetMonth + credit
 
   // Règles 1/5 : tant que M n'est pas terminé (en cours ou futur), le quota
@@ -150,7 +182,7 @@ export function computeDeliverableTypeState(params: DeliverableTypeParams): Deli
     ? Math.max(0, due - delivered)
     : Math.max(0, backlog - deliveredInTargetMonth)
 
-  return { quota: perMonth, due, delivered, backlog, credit, late, manualAdjustment }
+  return { quota: effectiveQuota, due, delivered, backlog, credit, late, manualAdjustment }
 }
 
 export interface ClientDeliverablesResult {
@@ -171,6 +203,8 @@ export interface ClientDeliverablesParams {
   deliveredLongFormMonths: MonthKey[]
   shortFormAdjustment?: number // deliverables_short_adjustment (migration 051)
   longFormAdjustment?: number  // deliverables_long_adjustment (migration 051)
+  shortFormQuotaOverrides?: Map<string, number> // client_monthly_quotas.short_quota par mois (migration 055, règle 8)
+  longFormQuotaOverrides?: Map<string, number>  // client_monthly_quotas.long_quota par mois (migration 055, règle 8)
 }
 
 // short_form et long_form sont calculés indépendamment (deux soldes
@@ -183,6 +217,7 @@ export function computeClientDeliverables(params: ClientDeliverablesParams): Cli
     currentMonth: params.currentMonth,
     deliveredMonths: params.deliveredShortFormMonths,
     manualAdjustment: params.shortFormAdjustment,
+    monthlyQuotaOverrides: params.shortFormQuotaOverrides,
   })
   const longForm = computeDeliverableTypeState({
     perMonth: params.deliverablesLongForm,
@@ -191,6 +226,7 @@ export function computeClientDeliverables(params: ClientDeliverablesParams): Cli
     currentMonth: params.currentMonth,
     deliveredMonths: params.deliveredLongFormMonths,
     manualAdjustment: params.longFormAdjustment,
+    monthlyQuotaOverrides: params.longFormQuotaOverrides,
   })
 
   return {

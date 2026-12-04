@@ -4,9 +4,9 @@ import { canViewFinance } from '@/lib/roles'
 import { EXPENSE_CATEGORIES } from '@/lib/finance'
 import { NextResponse } from 'next/server'
 
-// Section Finances — owner/director uniquement (cf. src/lib/roles.ts
-// canViewFinance + RLS "finance_expenses: director *", migration 047). stratege et
-// monteur reçoivent un 403 sans jamais toucher la table.
+// Section Finances — owner uniquement (cf. src/lib/roles.ts canViewFinance
+// + RLS "finance_expenses: owner all", migration 056). director, stratege
+// et monteur reçoivent un 403 sans jamais toucher la table.
 function canManage(ctx: { role: string }) {
   return canViewFinance(ctx.role)
 }

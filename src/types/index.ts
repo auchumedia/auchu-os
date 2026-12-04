@@ -156,6 +156,23 @@ export interface ClientInsight {
   updated_at: string
 }
 
+// ─── Quota mensuel par client (override/pause, migration 055) ───────────────
+// Accès : owner/director/stratège (stratège scopé à son équipe via
+// team_clients) — monteur n'a aucun accès (RLS, migration 055). null sur
+// short_quota/long_quota = pas d'override pour ce type ce mois-là (hérite
+// du défaut du client) ; 0 = pause explicite.
+export interface ClientMonthlyQuota {
+  id: string
+  user_id: string
+  client_id: string
+  month: string // 'YYYY-MM-DD', toujours le 1er du mois
+  short_quota: number | null
+  long_quota: number | null
+  note: string | null
+  created_at: string
+  updated_at: string
+}
+
 // ─── Accès plateformes (sensible — owner/director uniquement) ────────────────
 export interface ClientPlatformAccess {
   id: string

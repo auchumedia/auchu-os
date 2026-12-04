@@ -1,8 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
-import { canCreateTasks, canAccessInsight } from '@/lib/roles'
+import { canCreateTasks, canAccessInsight, canManageMonthlyQuotas } from '@/lib/roles'
 import { notFound } from 'next/navigation'
-import type { ClientInsight } from '@/types'
+import type { ClientInsight, ClientMonthlyQuota } from '@/types'
 import ClientDetail from './ClientDetail'
 
 export const dynamic = 'force-dynamic'
@@ -149,6 +149,21 @@ export default async function ClientPage({ params }: { params: { id: string } })
     insights = data ?? []
   }
 
+  // ── Quota par mois (overrides/pauses) — chargé uniquement pour owner/
+  //    director/stratège (monteur n'y a RLS aucun accès, migration 055) ;
+  //    jamais présent dans les props d'un monteur. ────────────────────────────
+  const hasQuotaAccess = canManageMonthlyQuotas(ctx.role)
+  let monthlyQuotas: ClientMonthlyQuota[] = []
+  if (hasQuotaAccess) {
+    const { data } = await supabase
+      .from('client_monthly_quotas')
+      .select('id, user_id, client_id, month, short_quota, long_quota, note, created_at, updated_at')
+      .eq('client_id', params.id)
+      .eq('user_id', ownerId)
+      .order('month', { ascending: true })
+    monthlyQuotas = data ?? []
+  }
+
   return (
     <ClientDetail
       client={client}
@@ -164,6 +179,8 @@ export default async function ClientPage({ params }: { params: { id: string } })
       clientTimeThisMonth={clientTimeThisMonth}
       canAccessInsight={hasInsightAccess}
       initialInsights={insights ?? []}
+      canManageQuotas={hasQuotaAccess}
+      initialQuotas={monthlyQuotas}
     />
   )
 }

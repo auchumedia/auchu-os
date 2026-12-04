@@ -88,7 +88,7 @@ export default async function DashboardPage() {
           )}
         </div>
 
-        <FinanceSection isOwner={ctx.isOwner} isDirector={ctx.isDirector}>
+        <FinanceSection isOwner={ctx.isOwner}>
           <ToDoColumn supabase={supabase} ctx={ctx} ownerId={ownerId} now={now} />
         </FinanceSection>
       </div>

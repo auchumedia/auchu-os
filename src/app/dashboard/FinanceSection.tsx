@@ -83,20 +83,20 @@ const AUTO_SYNC_AFTER_MS = 60 * 60 * 1000 // 1h
 // (colonne "À faire maintenant") affiché entre la carte Livrables et la
 // section Finances — cf. dashboard/page.tsx.
 //
-// isOwner/isDirector : seules les cartes revenus/dépenses/profit et la
-// section Finances détaillée (bulles, entrées, formulaires) en dépendent.
+// isOwner : seules les cartes revenus/dépenses/profit et la section
+// Finances détaillée (bulles, entrées, formulaires, QuickBooks) en
+// dépendent — réservées au fondateur (migration 056, canViewFinance).
 // La bande "Livrables faits/dus" et la carte détaillée sont visibles à tous
 // les rôles — les données reçues sont déjà scopées par rôle côté serveur
 // (/api/deliverables, via ctx.dataOwnerId).
 // ══════════════════════════════════════════════════════════════════════════════
 export default function FinanceSection({
-  isOwner, isDirector, children,
+  isOwner, children,
 }: {
   isOwner: boolean
-  isDirector: boolean
   children?: React.ReactNode
 }) {
-  const isFinanceVisible = isOwner || isDirector
+  const isFinanceVisible = isOwner
 
   const [monthDate, setMonthDate] = useState(currentMonthDate())
   const monthParam = toMonthParam(monthDate)
@@ -585,7 +585,10 @@ function RemainingLine({ row, isPastMonth }: { row: DeliverableRow; isPastMonth:
 }
 
 function DeliverableBar({ label, state }: { label: string; state: DeliverableTypeState }) {
-  if (state.quota === 0) return null
+  // quota === 0 peut venir d'une pause mensuelle (client_monthly_quotas,
+  // migration 055) alors qu'un backlog hérité reste dû — ne masquer la
+  // barre que si vraiment rien n'est dû ce mois (due === 0 aussi).
+  if (state.quota === 0 && state.due === 0) return null
   const pct = state.due > 0 ? Math.min(100, Math.round((state.delivered / state.due) * 100)) : 100
   const barColor = state.late > 0 ? 'bg-amber-500' : state.delivered >= state.due ? 'bg-green-500' : 'bg-auchu-500'
   return (

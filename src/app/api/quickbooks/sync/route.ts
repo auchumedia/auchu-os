@@ -6,14 +6,14 @@ import { updateSyncStatus } from '@/lib/quickbooks/connection'
 import { QuickBooksReconnectRequiredError, QuickBooksNotConnectedError } from '@/lib/quickbooks/errors'
 import { NextResponse } from 'next/server'
 
-// owner ou director — même gating que /api/quickbooks/status (canViewFinance).
+// owner uniquement — même gating que /api/quickbooks/status (canViewFinance).
 export async function POST() {
   const ctx = await getOrgContext()
   if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   if (!canViewFinance(ctx.role)) return NextResponse.json({ error: 'Accès refusé' }, { status: 403 })
 
-  // Client lié à la session (RLS owner/director sur finance_revenues/finance_expenses,
-  // migration 047) — pas le client admin, celui-ci n'est utilisé que pour
+  // Client lié à la session (RLS owner all sur finance_revenues/finance_expenses,
+  // migration 056) — pas le client admin, celui-ci n'est utilisé que pour
   // quickbooks_connections (lib/quickbooks/connection.ts).
   const supabase = await createClient()
 

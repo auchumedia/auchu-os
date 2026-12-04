@@ -9,7 +9,8 @@
     "lint": "next lint",
     "test:quickbooks-errors": "node scripts/test-quickbooks-error-handling.mts",
     "test:deliverables": "node scripts/test-deliverables.mts",
-    "test:insights": "node scripts/test-insights.mts"
+    "test:insights": "node scripts/test-insights.mts",
+    "test:roles": "node scripts/test-roles.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.27.0",

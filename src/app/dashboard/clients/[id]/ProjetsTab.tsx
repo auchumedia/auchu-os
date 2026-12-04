@@ -178,6 +178,11 @@ interface Props {
   deliverablesStartMonth: string
   shortFormAdjustment: number
   longFormAdjustment: number
+  // client_monthly_quotas (migration 055) — mêmes maps que deliverablesServer.ts
+  // (clé monthKeyToParam), pour que cet onglet reste identique au calcul du
+  // dashboard (cf. commentaire ci-dessous) même pendant une pause mensuelle.
+  shortFormQuotaOverrides?: Map<string, number>
+  longFormQuotaOverrides?: Map<string, number>
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -186,6 +191,7 @@ export default function ProjetsTab({
   initialContent, initialEvents, clientId,
   deliverablesShortForm, deliverablesLongForm, deliverablesStartMonth,
   shortFormAdjustment, longFormAdjustment,
+  shortFormQuotaOverrides, longFormQuotaOverrides,
 }: Props) {
   const [items, setItems]       = useState<ContentPiece[]>(initialContent)
   const [events, setEvents]     = useState<CalendarEvent[]>(initialEvents)
@@ -216,6 +222,7 @@ export default function ProjetsTab({
     deliveredShortFormMonths: deliveredShortMonths,
     deliveredLongFormMonths: deliveredLongMonths,
     shortFormAdjustment, longFormAdjustment,
+    shortFormQuotaOverrides, longFormQuotaOverrides,
   })
   const remaining = Math.max(deliverablesResult.totalDue - deliverablesResult.totalDelivered, 0)
   const pct = deliverablesResult.totalDue > 0

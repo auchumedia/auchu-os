@@ -6,9 +6,9 @@ import {
   ArrowLeft, Camera, ExternalLink, Copy, Check, Loader2,
   Calendar, FileText, Globe, Pencil, ListTodo, LineChart,
   Save, X, CheckCircle, Eye, EyeOff, Upload, Download, Trash2,
-  Instagram, Facebook, Linkedin, Clock,
+  Instagram, Facebook, Linkedin, Clock, Plus,
 } from 'lucide-react'
-import { Client, Invoice, ContentPiece, CalendarEvent, ClientPlatformAccess, ClientDocument, Task, ClientInsight } from '@/types'
+import { Client, Invoice, ContentPiece, CalendarEvent, ClientPlatformAccess, ClientDocument, Task, ClientInsight, ClientMonthlyQuota } from '@/types'
 import ProjetsTab from './ProjetsTab'
 import ClientTasksTab from './ClientTasksTab'
 import InsightTab from './InsightTab'
@@ -70,6 +70,8 @@ interface Props {
   clientTimeThisMonth: { totalSeconds: number; byMember: { name: string; seconds: number }[] } | null
   canAccessInsight: boolean
   initialInsights: ClientInsight[]
+  canManageQuotas: boolean
+  initialQuotas: ClientMonthlyQuota[]
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -78,6 +80,7 @@ export default function ClientDetail({
   client: initial, invoices, content, events, tasks, teamMembers,
   canManageSensitive, canCreateTasks, currentUserId, platformAccess: initialPlatformAccess,
   clientTimeThisMonth, canAccessInsight, initialInsights,
+  canManageQuotas, initialQuotas,
 }: Props) {
   const [tab, setTab]       = useState<Tab>('overview')
   const [client, setClient] = useState(initial)
@@ -297,6 +300,57 @@ export default function ClientDetail({
   }
 
   const deliverablesTotal = deliverables.short_form + deliverables.long_form
+
+  // ─── Quota par mois (client_monthly_quotas, migration 055) ──────────────────
+  // Override ponctuel du quota short/long pour UN mois précis (0 = pause) —
+  // distinct de l'ajustement manuel ci-dessus, qui corrige un solde cumulé
+  // sans jamais toucher au quota lui-même. Les maps construites ici sont
+  // transmises à ProjetsTab pour qu'il reste identique au calcul du
+  // dashboard (deliverablesServer.ts), y compris pendant une pause.
+  const [monthlyQuotas, setMonthlyQuotas] = useState<ClientMonthlyQuota[]>(initialQuotas)
+  const [quotaForm, setQuotaForm] = useState({ month: '', short_quota: '', long_quota: '', note: '' })
+  const [savingQuota, setSavingQuota] = useState(false)
+  const [quotaError, setQuotaError] = useState<string | null>(null)
+
+  const shortFormQuotaOverrides = new Map(
+    monthlyQuotas.filter(q => q.short_quota !== null).map(q => [q.month.slice(0, 7), q.short_quota as number])
+  )
+  const longFormQuotaOverrides = new Map(
+    monthlyQuotas.filter(q => q.long_quota !== null).map(q => [q.month.slice(0, 7), q.long_quota as number])
+  )
+
+  async function submitQuota(e: React.FormEvent) {
+    e.preventDefault()
+    if (!quotaForm.month) return
+    setSavingQuota(true)
+    setQuotaError(null)
+    const res = await fetch(`/api/clients/${client.id}/quotas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        month: `${quotaForm.month}-01`,
+        short_quota: quotaForm.short_quota === '' ? null : Number(quotaForm.short_quota),
+        long_quota: quotaForm.long_quota === '' ? null : Number(quotaForm.long_quota),
+        note: quotaForm.note || null,
+      }),
+    })
+    const json = await res.json()
+    setSavingQuota(false)
+    if (!res.ok) { setQuotaError(json.error || 'Erreur'); return }
+    setMonthlyQuotas(prev => {
+      const idx = prev.findIndex(q => q.id === json.data.id)
+      const next = idx === -1 ? [...prev, json.data] : prev.map((q, i) => i === idx ? json.data : q)
+      return next.sort((a, b) => a.month.localeCompare(b.month))
+    })
+    setQuotaForm({ month: '', short_quota: '', long_quota: '', note: '' })
+  }
+
+  async function deleteQuota(id: string) {
+    if (!confirm('Supprimer cet override de quota pour ce mois ?')) return
+    const res = await fetch(`/api/clients/${client.id}/quotas?id=${id}`, { method: 'DELETE' })
+    if (!res.ok) return
+    setMonthlyQuotas(prev => prev.filter(q => q.id !== id))
+  }
 
   // ─── Liens plateformes ───────────────────────────────────────────────────────
 
@@ -802,6 +856,88 @@ export default function ClientDetail({
                   </div>
                 )}
               </div>
+
+              {canManageQuotas && (
+                <div className="mt-4 pt-4 border-t border-gray-100">
+                  <h3 className="label mb-2">Quota par mois</h3>
+                  <p className="text-xs text-gray-400 mb-3">
+                    Fixe un quota différent du défaut pour un mois précis — une valeur à 0 met le client en
+                    pause ce mois-là (aucun nouveau quota, le retard déjà accumulé reste dû et reprend
+                    normalement le mois suivant).
+                  </p>
+
+                  {monthlyQuotas.length > 0 && (
+                    <div className="space-y-1.5 mb-3">
+                      {monthlyQuotas.map(q => (
+                        <div key={q.id} className="flex items-center justify-between gap-2 text-sm bg-gray-50 rounded-lg px-3 py-2">
+                          <div className="min-w-0">
+                            <span className="font-medium text-gray-900">{formatDate(q.month)}</span>
+                            <span className="text-gray-500">
+                              {' — '}
+                              {q.short_quota !== null ? `${q.short_quota} short` : 'short par défaut'}
+                              {' / '}
+                              {q.long_quota !== null ? `${q.long_quota} long` : 'long par défaut'}
+                            </span>
+                            {q.note && <p className="text-xs text-gray-400 truncate">{q.note}</p>}
+                          </div>
+                          <button
+                            onClick={() => deleteQuota(q.id)}
+                            className="p-1 rounded-lg text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors flex-shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <form onSubmit={submitQuota} className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+                    <div>
+                      <label className="label text-xs">Mois</label>
+                      <input
+                        type="month" required
+                        value={quotaForm.month}
+                        onChange={e => setQuotaForm(f => ({ ...f, month: e.target.value }))}
+                        className="input text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="label text-xs">Short</label>
+                      <input
+                        type="number" min={0} placeholder="—"
+                        value={quotaForm.short_quota}
+                        onChange={e => setQuotaForm(f => ({ ...f, short_quota: e.target.value }))}
+                        className="input text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="label text-xs">Long</label>
+                      <input
+                        type="number" min={0} placeholder="—"
+                        value={quotaForm.long_quota}
+                        onChange={e => setQuotaForm(f => ({ ...f, long_quota: e.target.value }))}
+                        className="input text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="label text-xs">Note</label>
+                      <input
+                        type="text" placeholder="Ex. Pause décembre"
+                        value={quotaForm.note}
+                        onChange={e => setQuotaForm(f => ({ ...f, note: e.target.value }))}
+                        className="input text-sm"
+                      />
+                    </div>
+                    <div className="col-span-2 sm:col-span-4 flex items-center gap-3">
+                      <button type="submit" disabled={savingQuota} className="btn-secondary text-sm gap-1 disabled:opacity-50">
+                        {savingQuota ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                        Ajouter / mettre à jour
+                      </button>
+                      {quotaError && <p className="text-xs text-red-600">{quotaError}</p>}
+                    </div>
+                  </form>
+                </div>
+              )}
             </div>
 
             {/* ─── Liens plateformes ───────────────────────────────────────── */}
@@ -1092,6 +1228,8 @@ export default function ClientDetail({
           deliverablesStartMonth={deliverables.start_month ? `${deliverables.start_month}-01` : client.created_at}
           shortFormAdjustment={deliverables.short_adjustment}
           longFormAdjustment={deliverables.long_adjustment}
+          shortFormQuotaOverrides={shortFormQuotaOverrides}
+          longFormQuotaOverrides={longFormQuotaOverrides}
         />
       )}
 

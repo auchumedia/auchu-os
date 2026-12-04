@@ -1,4 +1,4 @@
-import { computeClientDeliverables, contentPieceMonth, monthKeyFromString, type MonthKey } from './deliverables'
+import { computeClientDeliverables, contentPieceMonth, monthKeyFromString, monthKeyToParam, type MonthKey } from './deliverables'
 import type { createClient } from '@/lib/supabase/server'
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>
@@ -95,10 +95,31 @@ export async function fetchClientDeliverableRows(
     deliveredByClient.set(p.client_id, bucket)
   }
 
+  // Overrides de quota mensuel (client_monthly_quotas, migration 055) —
+  // tout l'historique est chargé (pas seulement targetMonth), même principe
+  // que les `pieces` ci-dessus : le backlog d'un mois cumule les quotas
+  // effectifs depuis startMonth, donc une pause ancienne doit rester
+  // visible dans ce calcul même quand on affiche un mois plus récent.
+  const { data: quotaOverrides } = await supabase
+    .from('client_monthly_quotas')
+    .select('client_id, month, short_quota, long_quota')
+    .eq('user_id', ownerId)
+    .in('client_id', ids)
+
+  const quotaOverridesByClient = new Map<string, { short: Map<string, number>; long: Map<string, number> }>()
+  for (const o of quotaOverrides ?? []) {
+    const bucket = quotaOverridesByClient.get(o.client_id) ?? { short: new Map(), long: new Map() }
+    const key = monthKeyToParam(monthKeyFromString(o.month))
+    if (o.short_quota !== null) bucket.short.set(key, o.short_quota)
+    if (o.long_quota !== null) bucket.long.set(key, o.long_quota)
+    quotaOverridesByClient.set(o.client_id, bucket)
+  }
+
   const aggregate: DeliverablesAggregate = { shortDue: 0, shortDelivered: 0, longDue: 0, longDelivered: 0 }
 
   const rows: ClientDeliverableRow[] = activeClients.map(c => {
     const delivered = deliveredByClient.get(c.id) ?? { short: [], long: [] }
+    const quotaOverrides = quotaOverridesByClient.get(c.id)
     const result = computeClientDeliverables({
       deliverablesShortForm: c.deliverables_short_form,
       deliverablesLongForm: c.deliverables_long_form,
@@ -109,6 +130,8 @@ export async function fetchClientDeliverableRows(
       deliveredLongFormMonths: delivered.long,
       shortFormAdjustment: c.deliverables_short_adjustment,
       longFormAdjustment: c.deliverables_long_adjustment,
+      shortFormQuotaOverrides: quotaOverrides?.short,
+      longFormQuotaOverrides: quotaOverrides?.long,
     })
 
     aggregate.shortDue += result.shortForm.due

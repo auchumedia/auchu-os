@@ -5,8 +5,8 @@ import { fetchCompanyInfo } from '@/lib/quickbooks/client'
 import { QuickBooksReconnectRequiredError } from '@/lib/quickbooks/errors'
 import { NextResponse } from 'next/server'
 
-// Jamais de données financières renvoyées ici pour un rôle autre que
-// owner/director — même en cas de bug ailleurs, ce 403 est la dernière
+// Jamais de données financières renvoyées ici pour un rôle autre que owner
+// (migration 056) — même en cas de bug ailleurs, ce 403 est la dernière
 // barrière avant que l'UI n'affiche quoi que ce soit.
 export async function GET() {
   const ctx = await getOrgContext()

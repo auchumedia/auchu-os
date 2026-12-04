@@ -65,11 +65,13 @@ export function canCreateTasks(role: string): boolean {
   return TASK_CREATOR_ROLES.includes(role as OrgRole)
 }
 
-// Qui voit/gère les finances (revenus, dépenses) — owner/director
-// uniquement. Mirroir des policies RLS "finance_revenues/finance_expenses: director *"
-// (supabase/migrations/047_finance_entries.sql) ; stratege/monteur n'ont
-// aucun accès, ni API ni UI.
-const FINANCE_ROLES: OrgRole[] = ['owner', 'director']
+// Qui voit/gère les finances (revenus, dépenses, QuickBooks) — owner
+// uniquement (décision produit : données financières réservées au
+// fondateur). Mirroir des policies RLS "finance_revenues/finance_expenses:
+// owner all" (supabase/migrations/056_finance_owner_only.sql, qui retire les
+// policies "director *" posées par la migration 047) ; director/stratege/
+// monteur n'ont aucun accès, ni API ni UI.
+const FINANCE_ROLES: OrgRole[] = ['owner']
 
 export function canViewFinance(role: string): boolean {
   return FINANCE_ROLES.includes(role as OrgRole)
@@ -91,4 +93,16 @@ const INSIGHT_ROLES: OrgRole[] = ['owner', 'director', 'stratege']
 
 export function canAccessInsight(role: string): boolean {
   return INSIGHT_ROLES.includes(role as OrgRole)
+}
+
+// Qui voit/modifie le quota mensuel (overrides/pauses, client_monthly_quotas)
+// — owner/director/stratège (le stratège scopé à son équipe via
+// team_clients, appliqué par la RLS). monteur n'a NI lecture NI écriture —
+// mirroir exact des policies "client_monthly_quotas: *" (migration 055),
+// même périmètre que canAccessInsight mais nommé séparément : ce sont deux
+// capacités distinctes qui pourraient diverger plus tard.
+const MONTHLY_QUOTA_ROLES: OrgRole[] = ['owner', 'director', 'stratege']
+
+export function canManageMonthlyQuotas(role: string): boolean {
+  return MONTHLY_QUOTA_ROLES.includes(role as OrgRole)
 }
