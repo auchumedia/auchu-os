@@ -1,19 +1,8 @@
-import Link from 'next/link'
-
+// Passthrough — pas de nav/branding partagée ici. /auth/login gère son
+// propre habillage plein écran (logo centré, fond bleu de marque) ; les
+// autres routes sous /auth (signup → redirect, callback) ne rendent jamais
+// de UI visible. Une nav séparée ici entrerait en conflit avec le "plein
+// écran" de la page de connexion.
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen flex flex-col">
-      <nav className="px-8 py-5">
-        <Link href="/" className="flex items-center gap-2 w-fit">
-          <div className="w-7 h-7 bg-ink rounded-xl flex items-center justify-center">
-            <span className="text-white font-bold text-xs">A</span>
-          </div>
-          <span className="font-display uppercase text-ink text-base">AuchuOS</span>
-        </Link>
-      </nav>
-      <div className="flex-1 flex items-center justify-center px-4 py-12">
-        {children}
-      </div>
-    </div>
-  )
+  return <>{children}</>
 }

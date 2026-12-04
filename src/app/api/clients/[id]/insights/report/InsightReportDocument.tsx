@@ -12,11 +12,18 @@
 // les titres, qui évoque la police condensée du site sans dépendre d'elle.
 // ══════════════════════════════════════════════════════════════════════════════
 
-import { Document, Page, View, Text, StyleSheet, Svg, Path, Circle } from '@react-pdf/renderer'
+import { Document, Page, View, Text, Image, StyleSheet, Svg, Path, Circle } from '@react-pdf/renderer'
 import {
   INSIGHT_PLATFORM_LABELS, totalInteractions, engagementRate, percentVariation, sumAcrossPlatforms,
   EMPTY_INSIGHT_METRICS, type InsightPlatform, type InsightMetrics,
 } from '@/lib/insights'
+import path from 'node:path'
+
+// Logo blanc sur fond transparent (ratio ~7:1) — lu depuis le disque (rendu
+// 100% serveur, Node, cf. route.tsx) plutôt qu'une URL réseau : la page de
+// couverture a un fond sombre (coverPage, backgroundColor: INK), le logo
+// blanc y est donc lisible sans traitement supplémentaire.
+const LOGO_WHITE_PATH = path.join(process.cwd(), 'public', 'logo-white.png')
 
 const BLUE = '#003DA5'
 const INK = '#0A0A0A'
@@ -28,7 +35,7 @@ const styles = StyleSheet.create({
 
   coverPage: { padding: 0, backgroundColor: INK, color: '#FFFFFF' },
   coverInner: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 40 },
-  brand: { fontSize: 13, letterSpacing: 4, color: BLUE, marginBottom: 28, textTransform: 'uppercase', fontFamily: 'Helvetica-Bold' },
+  brandLogo: { width: 200, height: 28, marginBottom: 28, objectFit: 'contain' },
   coverTitle: { fontSize: 30, letterSpacing: 3, textTransform: 'uppercase', textAlign: 'center', marginBottom: 14, fontFamily: 'Helvetica-Bold' },
   coverSubtitle: { fontSize: 16, color: '#CBD5E1', textAlign: 'center' },
   coverMonth: { fontSize: 13, color: BLUE, marginTop: 28, textTransform: 'uppercase', letterSpacing: 2, fontFamily: 'Helvetica-Bold' },
@@ -165,7 +172,7 @@ export default function InsightReportDocument({ clientName, monthLabel, comment,
       {/* ── Couverture ─────────────────────────────────────────────────────── */}
       <Page size="A4" style={styles.coverPage}>
         <View style={styles.coverInner}>
-          <Text style={styles.brand}>AuchuMedia</Text>
+          <Image src={LOGO_WHITE_PATH} style={styles.brandLogo} />
           <Text style={styles.coverTitle}>Rapport Insight</Text>
           <Text style={styles.coverSubtitle}>{clientName}</Text>
           <Text style={styles.coverMonth}>{monthLabel}</Text>

@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, Suspense } from 'react'
-import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
@@ -53,56 +52,65 @@ function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-sm">
-      <div className="card">
-        <div className="mb-6">
-          <h1 className="font-display uppercase text-2xl text-ink mb-1">Connexion</h1>
-          <p className="text-sm text-gray-500">Accède à ton espace AuchuOS</p>
+    <div className="min-h-screen w-full bg-auchu-500 flex flex-col items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm flex flex-col items-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo-white.png" alt="AuchuMedia" className="h-7 md:h-9 w-auto mb-8" />
+
+        <div className="text-center mb-8">
+          <h1 className="font-display uppercase text-white text-3xl sm:text-4xl leading-[1.05] tracking-wide">
+            Content de te revoir.
+          </h1>
+          <p className="text-sm text-auchu-100 mt-2">Accède à ton espace AuchuOS.</p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="label">Email</label>
-            <input
-              type="email"
-              className="input"
-              placeholder="toi@auchumedia.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <label className="label">Mot de passe</label>
-            <input
-              type="password"
-              className="input"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          {error && (
-            <div className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
-              {error}
+        <div className="card rounded-3xl p-6 sm:p-8 w-full shadow-2xl">
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="label">Email</label>
+              <input
+                type="email"
+                className="input"
+                placeholder="toi@auchumedia.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                autoFocus
+              />
             </div>
-          )}
 
-          <button type="submit" className="btn-primary w-full justify-center" disabled={loading}>
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Se connecter'}
-          </button>
-        </form>
+            <div>
+              <label className="label">Mot de passe</label>
+              <input
+                type="password"
+                className="input"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            {error && (
+              <div role="alert" className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2 leading-relaxed">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn-primary w-full justify-center text-base py-3 disabled:opacity-60 disabled:cursor-not-allowed"
+              disabled={loading}
+            >
+              {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Se connecter'}
+            </button>
+          </form>
+        </div>
+
+        <p className="text-xs text-auchu-100/80 text-center mt-8 leading-relaxed">
+          © 2026 AuchuMedia · Problème de connexion ? Contacte ton administrateur.
+        </p>
       </div>
-
-      <p className="text-xs text-gray-400 text-center mt-5">
-        <Link href="/confidentialite" className="hover:text-auchu-600 hover:underline">Confidentialité</Link>
-        {' · '}
-        <Link href="/conditions" className="hover:text-auchu-600 hover:underline">Conditions</Link>
-      </p>
     </div>
   )
 }

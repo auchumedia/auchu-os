@@ -27,11 +27,9 @@ export const metadata: Metadata = {
   },
   description: 'Gérez vos contacts, projets, contenu et équipe avec des agents IA intégrés.',
   robots: { index: false, follow: false },
-  // icons: pas de favicon réel encore fourni (public/ est vide) — à
-  // compléter dès que le logo AuchuMedia est placé dans public/ (cf. rapport
-  // de la tâche favicon). Next.js générera automatiquement les balises
-  // <link> si src/app/icon.png / apple-icon.png existent, sans qu'il soit
-  // nécessaire de les déclarer ici.
+  // Favicon/icônes résolus automatiquement par convention de fichiers
+  // (src/app/favicon.ico, icon.png, apple-icon.png) — pas besoin de les
+  // déclarer ici, Next.js génère les balises <link> correspondantes.
 }
 
 // viewportFit: 'cover' est requis pour que env(safe-area-inset-bottom) renvoie

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
-import { LogOut, Zap } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { buildNavSections } from '@/lib/nav'
 import { roleLabel } from '@/lib/roles'
 import type { OrgRole } from '@/types'
@@ -34,10 +34,14 @@ export default function Sidebar({
       className="fixed left-4 top-4 bottom-4 bg-ink rounded-3xl flex-col z-10 hidden md:flex items-center shadow-xl"
       style={{ width: 'var(--sidebar-width, 72px)' }}
     >
-      {/* Logo */}
+      {/* Logo — barre toujours étroite (72px) : icon.png en petit carré,
+          jamais le logo horizontal (ratio ~7:1, n'y tiendrait pas). Fond
+          blanc conservé pour garantir le contraste quel que soit le rendu
+          de l'icône sur le fond sombre de la barre. */}
       <div className="pt-5 pb-4 w-full flex items-center justify-center group relative">
-        <div className="w-9 h-9 bg-white rounded-xl flex items-center justify-center flex-shrink-0">
-          <Zap className="w-4.5 h-4.5 text-ink" />
+        <div className="w-9 h-9 bg-white rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.png" alt="AuchuOS" className="w-full h-full object-contain p-1" />
         </div>
         <SidebarTooltip label={agencyName || 'AuchuOS'} sub={userName} />
       </div>

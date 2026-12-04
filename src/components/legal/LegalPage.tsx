@@ -11,9 +11,8 @@ export default function LegalPage({
     <div className="min-h-screen flex flex-col">
       <nav className="px-6 md:px-8 py-5 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-2 w-fit">
-          <div className="w-7 h-7 bg-ink rounded-xl flex items-center justify-center">
-            <span className="text-white font-bold text-xs">A</span>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon.png" alt="AuchuOS" className="w-7 h-7 rounded-xl object-contain" />
           <span className="font-display uppercase text-ink text-base">AuchuOS</span>
         </Link>
         <Link href="/auth/login" className="text-sm text-auchu-600 hover:underline font-medium">
