@@ -34,14 +34,20 @@ export default function Sidebar({
       className="fixed left-4 top-4 bottom-4 bg-ink rounded-3xl flex-col z-10 hidden md:flex items-center shadow-xl"
       style={{ width: 'var(--sidebar-width, 72px)' }}
     >
-      {/* Logo — barre toujours étroite (72px) : icon.png en petit carré,
-          jamais le logo horizontal (ratio ~7:1, n'y tiendrait pas). Fond
-          blanc conservé pour garantir le contraste quel que soit le rendu
-          de l'icône sur le fond sombre de la barre. */}
+      {/* Logo — barre toujours étroite (72px) : icon.png en petit cercle,
+          jamais le logo horizontal (ratio ~7:1, n'y tiendrait pas). icon.png
+          est blanc sur fond noir : cercle rempli (object-cover, pas de
+          marge) plutôt qu'un carré blanc — bg-black comblant les bords si
+          jamais l'image n'est pas parfaitement carrée, + ring blanc discret
+          pour que le cercle ressorte sur le fond déjà sombre de la barre. */}
       <div className="pt-5 pb-4 w-full flex items-center justify-center group relative">
-        <div className="w-9 h-9 bg-white rounded-xl flex items-center justify-center flex-shrink-0 overflow-hidden">
+        <div className="w-10 h-10 bg-black rounded-full ring-1 ring-white/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/icon.png" alt="AuchuOS" className="w-full h-full object-contain p-1" />
+          {/* "/icon.png" est intercepté par la convention App Router
+              (src/app/icon.png, favicon) et renvoie une 500 — l'asset pour
+              l'UI vit sous un nom distinct, /icon-192.png, pour ne jamais
+              entrer en collision avec cette route générée. */}
+          <img src="/icon-192.png" alt="AuchuOS" className="w-full h-full object-cover" />
         </div>
         <SidebarTooltip label={agencyName || 'AuchuOS'} sub={userName} />
       </div>
