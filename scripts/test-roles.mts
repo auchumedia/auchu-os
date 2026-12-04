@@ -10,7 +10,7 @@
 
 import {
   canViewFinance, canManageQuickBooksConnection, canAccessInsight,
-  canManageMonthlyQuotas, canCreateClients, canCreateTasks,
+  canManageMonthlyQuotas, canCreateClients, canCreateTasks, canDeleteClient,
 } from '../src/lib/roles.ts'
 
 let failures = 0
@@ -79,6 +79,14 @@ console.log('\nTest 6 — rôle inconnu/legacy : toutes les capacités refusent 
   assertEqual(canManageQuickBooksConnection('chef_equipe'), false, "rôle legacy 'chef_equipe' : canManageQuickBooksConnection refuse")
   assertEqual(canAccessInsight(''), false, "rôle vide : canAccessInsight refuse")
   assertEqual(canManageMonthlyQuotas('n_importe_quoi'), false, "rôle arbitraire : canManageMonthlyQuotas refuse")
+}
+
+console.log('\nTest 7 — canDeleteClient : owner uniquement (suppression définitive d\'un client)')
+{
+  for (const role of ROLES) {
+    assertEqual(canDeleteClient(role), role === 'owner', `canDeleteClient('${role}') === ${role === 'owner'}`)
+  }
+  assertEqual(canDeleteClient('chef_equipe'), false, "rôle legacy 'chef_equipe' : canDeleteClient refuse")
 }
 
 console.log(failures === 0 ? '\n✅ Tous les tests passent.' : `\n❌ ${failures} test(s) en échec.`)

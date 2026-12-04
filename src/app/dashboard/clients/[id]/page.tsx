@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
-import { canCreateTasks, canAccessInsight, canManageMonthlyQuotas } from '@/lib/roles'
+import { canCreateTasks, canAccessInsight, canManageMonthlyQuotas, canDeleteClient } from '@/lib/roles'
 import { notFound } from 'next/navigation'
 import type { ClientInsight, ClientMonthlyQuota } from '@/types'
 import ClientDetail from './ClientDetail'
@@ -181,6 +181,7 @@ export default async function ClientPage({ params }: { params: { id: string } })
       initialInsights={insights ?? []}
       canManageQuotas={hasQuotaAccess}
       initialQuotas={monthlyQuotas}
+      canDeleteClient={canDeleteClient(ctx.role)}
     />
   )
 }

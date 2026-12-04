@@ -2,14 +2,18 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { canCreateClients } from '@/lib/roles'
 import { deliverablesTarget, monthBounds } from '@/lib/utils'
-import { Plus, Users } from 'lucide-react'
+import { Plus, Users, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
 import ContactsTable, { type ContactRow } from './ContactsTable'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Contacts' }
 
-export default async function ClientsPage() {
+export default async function ClientsPage({
+  searchParams,
+}: {
+  searchParams: { deleted?: string }
+}) {
   const supabase = await createClient()
   const ctx = await getOrgContext()
 
@@ -104,6 +108,13 @@ export default async function ClientsPage() {
           </Link>
         )}
       </div>
+
+      {searchParams.deleted && (
+        <div className="card border-green-200 bg-green-50 text-green-700 text-sm p-4 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          Contact « {searchParams.deleted} » supprimé définitivement.
+        </div>
+      )}
 
       {error && (
         <div className="card border-red-200 bg-red-50 text-red-700 text-sm p-4">

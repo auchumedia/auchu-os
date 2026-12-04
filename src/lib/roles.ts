@@ -106,3 +106,14 @@ const MONTHLY_QUOTA_ROLES: OrgRole[] = ['owner', 'director', 'stratege']
 export function canManageMonthlyQuotas(role: string): boolean {
   return MONTHLY_QUOTA_ROLES.includes(role as OrgRole)
 }
+
+// Qui peut supprimer définitivement un client — owner uniquement (décision
+// produit : action irréversible, cf. onglet "Suppression" de la fiche
+// client). director/stratege/monteur peuvent voir/modifier un client mais
+// jamais le supprimer — la RLS "clients: owner all" (migration 001) est de
+// toute façon la seule policy DELETE sur cette table, ce helper n'est donc
+// qu'un filtre applicatif rapide (403 avant de toucher la DB), jamais
+// l'autorité réelle.
+export function canDeleteClient(role: string): boolean {
+  return role === 'owner'
+}

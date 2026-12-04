@@ -12,11 +12,12 @@ import { Client, Invoice, ContentPiece, CalendarEvent, ClientPlatformAccess, Cli
 import ProjetsTab from './ProjetsTab'
 import ClientTasksTab from './ClientTasksTab'
 import InsightTab from './InsightTab'
+import DeletionTab from './DeletionTab'
 import { cn, formatCurrency, formatDate, formatDuration, getInitials } from '@/lib/utils'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-type Tab = 'overview' | 'projects' | 'tasks' | 'insight' | 'portal'
+type Tab = 'overview' | 'projects' | 'tasks' | 'insight' | 'portal' | 'deletion'
 
 const PLATFORMS = ['instagram', 'facebook', 'tiktok']
 
@@ -72,6 +73,7 @@ interface Props {
   initialInsights: ClientInsight[]
   canManageQuotas: boolean
   initialQuotas: ClientMonthlyQuota[]
+  canDeleteClient: boolean
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
@@ -80,7 +82,7 @@ export default function ClientDetail({
   client: initial, invoices, content, events, tasks, teamMembers,
   canManageSensitive, canCreateTasks, currentUserId, platformAccess: initialPlatformAccess,
   clientTimeThisMonth, canAccessInsight, initialInsights,
-  canManageQuotas, initialQuotas,
+  canManageQuotas, initialQuotas, canDeleteClient,
 }: Props) {
   const [tab, setTab]       = useState<Tab>('overview')
   const [client, setClient] = useState(initial)
@@ -472,6 +474,7 @@ export default function ClientDetail({
     { id: 'tasks',     label: `Tâches (${tasks.length})`,     icon: ListTodo  },
     ...(canAccessInsight ? [{ id: 'insight' as Tab, label: 'Insight', icon: LineChart }] : []),
     { id: 'portal',    label: 'Portail',                      icon: Globe     },
+    ...(canDeleteClient ? [{ id: 'deletion' as Tab, label: 'Suppression', icon: Trash2 }] : []),
   ]
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -1265,6 +1268,11 @@ export default function ClientDetail({
           onCopy={copyPortalUrl}
           onOpen={() => portalUrl && window.open(portalUrl, '_blank')}
         />
+      )}
+
+      {/* ─── Tab: Suppression (owner uniquement) ────────────────────────────── */}
+      {tab === 'deletion' && canDeleteClient && (
+        <DeletionTab clientId={client.id} clientName={client.name} clientStatus={client.status} />
       )}
     </div>
   )
