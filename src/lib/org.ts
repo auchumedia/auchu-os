@@ -1,21 +1,25 @@
 import { createClient } from '@/lib/supabase/server'
-import type { OrgRole } from '@/types'
+import { buildOrgContext, type OrgContext, type OrgResolution, type OrgRole } from '@/lib/orgContext'
 
-export type { OrgRole }
+export type { OrgRole, OrgContext, OrgResolution }
+export { buildOrgContext }
 
-export interface OrgContext {
-  userId:      string
-  userName:    string
-  userEmail:   string
-  org:         { id: string; name: string; owner_id: string; created_at?: string; updated_at?: string } | null
-  role:        OrgRole
-  isOwner:     boolean
-  isDirector:  boolean
-  canManageTeamRoles:    boolean
-  canManageOrgStructure: boolean
-  dataOwnerId: string
-  teamId:      string | null
-  memberCount: number
+type SupabaseClient = Awaited<ReturnType<typeof createClient>>
+
+// Un compte sans organisation possédée ni membership est-il un compte
+// historique légitime (ex. le fondateur, créé avant l'introduction des
+// organisations) ? On le déduit de la présence d'AU MOINS une ligne lui
+// appartenant (user_id = son id) dans l'une des tables de données
+// principales — plusieurs tables vérifiées en parallèle, pas seulement
+// "clients", pour ne jamais bloquer un historique qui aurait commencé par
+// autre chose. Lecture seule : ne crée ni ne modifie jamais rien, même pour
+// un compte qui s'avère orphelin.
+async function userHasOwnedData(supabase: SupabaseClient, userId: string): Promise<boolean> {
+  const tables = ['clients', 'content_pieces', 'tasks', 'invoices', 'finance_revenues'] as const
+  const results = await Promise.all(
+    tables.map(table => supabase.from(table).select('id', { count: 'exact', head: true }).eq('user_id', userId))
+  )
+  return results.some(r => (r.count ?? 0) > 0)
 }
 
 export async function getOrgContext(): Promise<OrgContext | null> {
@@ -112,16 +116,9 @@ export async function getOrgContext(): Promise<OrgContext | null> {
       teamId = teamMembership?.team_id ?? null
     }
 
-    return {
-      userId: user.id, userName, userEmail,
-      org: orgData,
-      role, isOwner: false, isDirector,
-      canManageTeamRoles:    isDirector,
-      canManageOrgStructure: isDirector,
-      dataOwnerId,
-      teamId,
-      memberCount: 0,
-    }
+    return buildOrgContext(user.id, userName, userEmail, {
+      kind: 'member', role, isDirector, org: orgData, dataOwnerId, teamId,
+    })
   }
 
   // ── 2. Propriétaire ────────────────────────────────────────────────────────
@@ -143,34 +140,38 @@ export async function getOrgContext(): Promise<OrgContext | null> {
       .eq('org_id', ownedOrg.id)
       .eq('status', 'actif')
 
-    return {
-      userId: user.id, userName, userEmail,
-      org: ownedOrg as OrgContext['org'],
-      role: 'owner', isOwner: true, isDirector: false,
-      canManageTeamRoles: true, canManageOrgStructure: true,
-      dataOwnerId: user.id,
-      teamId: null,
-      memberCount: count ?? 1,
-    }
+    return buildOrgContext(user.id, userName, userEmail, {
+      kind: 'owner_org', org: ownedOrg as OrgContext['org'], memberCount: count ?? 1,
+    })
   }
 
-  // ── 3. Compte orphelin (ni organisation possédée, ni membership) ─────────
+  // ── 3. Ni organisation possédée, ni membership ────────────────────────────
   // AuchuOS est un outil interne à accès strictement par invitation (plus
   // d'auto-inscription libre, cf. suppression de /auth/signup et verrou sur
-  // /api/org/create) — il ne doit plus jamais exister de "nouveau compte
-  // solo" légitime qui atterrit ici. Un utilisateur authentifié qui tombe
-  // dans ce cas est donc soit un reliquat de l'ancien flux libre, soit un
-  // compte créé directement via l'API Supabase (clé anon) en contournant
-  // l'app — dans les deux cas, aucun accès : on retourne null plutôt que de
-  // lui attribuer silencieusement un rôle "owner" sur un espace vide. Le
-  // owner réel (AuchuMedia) a toujours une ligne dans "organizations" et
-  // retombe donc sur le cas 2 ci-dessus, jamais ici.
+  // /api/org/create) — mais certains comptes légitimes et historiques
+  // (notamment le fondateur) ont toujours fonctionné sans jamais avoir de
+  // ligne dans "organizations" : toutes leurs données vivent sous leur
+  // propre user_id (dataOwnerId = user.id), exactement comme un owner
+  // "normal". CORRECTIF (régression du commit qui a introduit ce cas 3) :
+  // distinguer ce compte historique d'un compte réellement neuf/orphelin en
+  // vérifiant s'il possède déjà des données (userHasOwnedData) — seul un
+  // compte SANS AUCUNE donnée (créé via l'API publique Supabase en
+  // contournant l'app, ou abandonné avant la moindre action) reçoit null.
+  // Ne crée jamais d'organisation ni de donnée ici, dans les deux cas —
+  // lecture seule.
   //
   // dashboard/layout.tsx redirige vers /auth/login?error=no_access quand
   // getOrgContext() renvoie null (middleware.ts laisse passer cette URL
   // précise sans boucler vers /dashboard) ; la page de connexion détecte ce
   // paramètre et déconnecte le compte côté navigateur. Les routes API
   // renvoient déjà 401 sur ctx === null, sans changement nécessaire ici.
-  console.warn('[getOrgContext] compte orphelin (aucune org, aucun membership) — accès refusé —', 'user:', user.id, '| email:', userEmail)
-  return null
+  const hasOwnedData = await userHasOwnedData(supabase, user.id)
+
+  if (!hasOwnedData) {
+    console.warn('[getOrgContext] compte orphelin (aucune org, aucun membership, aucune donnée) — accès refusé —', 'user:', user.id, '| email:', userEmail)
+    return buildOrgContext(user.id, userName, userEmail, { kind: 'none' })
+  }
+
+  console.warn('[getOrgContext] compte historique sans organisation mais avec données existantes — owner (legacy) accordé —', 'user:', user.id, '| email:', userEmail)
+  return buildOrgContext(user.id, userName, userEmail, { kind: 'owner_legacy' })
 }
