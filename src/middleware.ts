@@ -50,7 +50,16 @@ export async function middleware(request: NextRequest) {
   // si l'utilisateur a déjà une session (ex: clic sur lien de confirmation email)
   const isCallbackRoute = request.nextUrl.pathname.startsWith('/auth/callback')
 
-  if (user && isAuthRoute && !isCallbackRoute) {
+  // Ne pas rediriger /auth/login?error=... vers /dashboard — c'est exactement
+  // le cas d'un compte authentifié mais sans organisation/membership
+  // (dashboard/layout.tsx, getOrgContext cas 3) qu'on vient de renvoyer vers
+  // le login : sans cette exemption, cette règle le bouncerait aussitôt vers
+  // /dashboard, qui le renverrait à nouveau ici → boucle infinie. La page de
+  // connexion déconnecte ce compte côté navigateur dès qu'elle voit ce
+  // paramètre, donc la session ne reste jamais "coincée" côté client.
+  const hasAuthError = request.nextUrl.searchParams.has('error')
+
+  if (user && isAuthRoute && !isCallbackRoute && !hasAuthError) {
     const url = request.nextUrl.clone()
     url.pathname = '/dashboard'
     return NextResponse.redirect(url)

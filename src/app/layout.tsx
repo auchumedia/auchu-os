@@ -18,13 +18,20 @@ const dmSans = DM_Sans({
   display: 'swap',
 })
 
+// AuchuOS est un outil interne (accès strictement par invitation, cf.
+// audit inscriptions) — jamais indexé par les moteurs de recherche.
 export const metadata: Metadata = {
   title: {
-    default: 'AuchuOS — Plateforme agence tout-en-un',
+    default: 'AuchuOS',
     template: '%s | AuchuOS',
   },
   description: 'Gérez vos contacts, projets, contenu et équipe avec des agents IA intégrés.',
-  icons: { icon: '/favicon.ico' },
+  robots: { index: false, follow: false },
+  // icons: pas de favicon réel encore fourni (public/ est vide) — à
+  // compléter dès que le logo AuchuMedia est placé dans public/ (cf. rapport
+  // de la tâche favicon). Next.js générera automatiquement les balises
+  // <link> si src/app/icon.png / apple-icon.png existent, sans qu'il soit
+  // nécessaire de les déclarer ici.
 }
 
 // viewportFit: 'cover' est requis pour que env(safe-area-inset-bottom) renvoie

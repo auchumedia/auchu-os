@@ -14,6 +14,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const ctx = await getOrgContext()
 
+  // Compte authentifié mais sans organisation ni membership (cas 3 de
+  // getOrgContext, src/lib/org.ts) — outil interne, accès strictement par
+  // invitation : aucun accès par défaut. ?error=no_access est lu par
+  // /auth/login pour déconnecter le compte côté navigateur et afficher un
+  // message clair ; middleware.ts laisse passer cette URL précise pour
+  // éviter la boucle de redirection (un utilisateur authentifié est
+  // normalement renvoyé loin de /auth/login).
+  if (!ctx) redirect('/auth/login?error=no_access')
+
   // Chrono actif de l'utilisateur — chargé ici (une fois, côté serveur) pour
   // que la bannière s'affiche sans flash dès le premier rendu de n'importe
   // quelle page du dashboard, pas seulement /dashboard/taches.

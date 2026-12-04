@@ -154,11 +154,23 @@ export async function getOrgContext(): Promise<OrgContext | null> {
     }
   }
 
-  // ── 3. Utilisateur solo (pas encore d'org, pas de membership) ─────────────
-  return {
-    userId: user.id, userName, userEmail,
-    org: null, role: 'owner', isOwner: true, isDirector: false,
-    canManageTeamRoles: true, canManageOrgStructure: true,
-    dataOwnerId: user.id, teamId: null, memberCount: 1,
-  }
+  // ── 3. Compte orphelin (ni organisation possédée, ni membership) ─────────
+  // AuchuOS est un outil interne à accès strictement par invitation (plus
+  // d'auto-inscription libre, cf. suppression de /auth/signup et verrou sur
+  // /api/org/create) — il ne doit plus jamais exister de "nouveau compte
+  // solo" légitime qui atterrit ici. Un utilisateur authentifié qui tombe
+  // dans ce cas est donc soit un reliquat de l'ancien flux libre, soit un
+  // compte créé directement via l'API Supabase (clé anon) en contournant
+  // l'app — dans les deux cas, aucun accès : on retourne null plutôt que de
+  // lui attribuer silencieusement un rôle "owner" sur un espace vide. Le
+  // owner réel (AuchuMedia) a toujours une ligne dans "organizations" et
+  // retombe donc sur le cas 2 ci-dessus, jamais ici.
+  //
+  // dashboard/layout.tsx redirige vers /auth/login?error=no_access quand
+  // getOrgContext() renvoie null (middleware.ts laisse passer cette URL
+  // précise sans boucler vers /dashboard) ; la page de connexion détecte ce
+  // paramètre et déconnecte le compte côté navigateur. Les routes API
+  // renvoient déjà 401 sur ctx === null, sans changement nécessaire ici.
+  console.warn('[getOrgContext] compte orphelin (aucune org, aucun membership) — accès refusé —', 'user:', user.id, '| email:', userEmail)
+  return null
 }

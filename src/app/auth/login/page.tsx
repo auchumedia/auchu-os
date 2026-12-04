@@ -1,20 +1,38 @@
 'use client'
 
-import { useState, Suspense } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2 } from 'lucide-react'
 
+// Messages pour ?error=... (auth/callback/route.ts, dashboard/layout.tsx).
+// "no_access" = compte authentifié mais sans organisation ni membership
+// (getOrgContext cas 3, src/lib/org.ts — outil interne, invitation requise)
+// : on le déconnecte immédiatement côté navigateur (même mécanisme que
+// handleLogout dans InviteClient.tsx) pour qu'aucune session "coincée" ne
+// subsiste et que le formulaire de connexion redevienne utilisable.
+const ERROR_MESSAGES: Record<string, string> = {
+  no_access: "Ce compte n'a accès à aucune organisation AuchuOS. Contacte le propriétaire pour recevoir une invitation.",
+  confirmation_failed: 'Le lien de confirmation est invalide ou a expiré.',
+}
+
 function LoginForm() {
   const router       = useRouter()
   const searchParams = useSearchParams()
-  const nextUrl      = searchParams.get('next') || '/dashboard'
+  const nextUrl       = searchParams.get('next') || '/dashboard'
+  const errorCode     = searchParams.get('error')
 
   const [email,    setEmail]    = useState('')
   const [password, setPassword] = useState('')
   const [loading,  setLoading]  = useState(false)
-  const [error,    setError]    = useState<string | null>(null)
+  const [error,    setError]    = useState<string | null>(errorCode ? ERROR_MESSAGES[errorCode] ?? null : null)
+
+  useEffect(() => {
+    if (errorCode !== 'no_access') return
+    createClient().auth.signOut()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
@@ -78,13 +96,6 @@ function LoginForm() {
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Se connecter'}
           </button>
         </form>
-
-        <p className="text-xs text-gray-500 text-center mt-5">
-          Pas encore de compte ?{' '}
-          <Link href="/auth/signup" className="text-auchu-600 hover:underline font-medium">
-            Créer un compte
-          </Link>
-        </p>
       </div>
 
       <p className="text-xs text-gray-400 text-center mt-5">
