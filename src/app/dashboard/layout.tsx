@@ -72,14 +72,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <TimerProvider initialActiveEntry={initialActiveEntry}>
-      {/* Fond de page en dégradé très doux (bleu-gris pâle → rose pâle) */}
+      {/* Fond de page en dégradé très doux (bleu-gris pâle → rose pâle) —
+          marges extérieures réduites à partir de md (12-16px) pour que la
+          coque occupe toute la fenêtre ; mobile inchangé. */}
       <div
-        className="min-h-screen p-3 md:p-8"
+        className="min-h-screen p-3 md:p-4"
         style={{ background: 'linear-gradient(135deg, #DCE9EE 0%, #EEF0F3 45%, #F3DDE5 100%)' }}
       >
-        {/* Panneau principal — très arrondi, grosse ombre douce */}
+        {/* Panneau principal — très arrondi, grosse ombre douce. Plus de
+            max-w : occupe toute la largeur restante à partir de md, et
+            toute la hauteur de la fenêtre (moins les marges ci-dessus). */}
         <div
-          className={`${manrope.variable} max-w-[1440px] mx-auto bg-[#F0F1F3] rounded-[28px] md:rounded-[40px] p-3 md:p-7 flex flex-col md:flex-row gap-5 md:gap-7`}
+          className={`${manrope.variable} md:min-h-[calc(100vh-2rem)] bg-[#F0F1F3] rounded-[28px] md:rounded-[40px] p-3 md:p-7 flex flex-col md:flex-row gap-5 md:gap-7`}
           style={{ boxShadow: '0 30px 80px rgba(30,40,70,0.14)' }}
         >
           <Sidebar
@@ -96,10 +100,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
               currentWorkspaceId={workspaceCtx.current.id}
               showSwitcher={showWorkspaceSwitcher}
             />
-            {/* Même largeur/espacement qu'avant pour les pages non encore
-                refaites visuellement (Contacts, Tâches, Équipe, etc.) —
-                seuls le fond et l'en-tête changent pour elles. */}
-            <div className="max-w-6xl w-full mx-auto pb-24 md:pb-8">
+            {/* Plus de max-w-6xl : les pages (et leurs grilles bento)
+                s'étirent sur toute la largeur disponible. */}
+            <div className="w-full pb-24 md:pb-8">
               <ActiveTimerBanner />
               {children}
             </div>
