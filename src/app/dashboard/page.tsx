@@ -1,7 +1,7 @@
 import { createClient }  from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { redirect }      from 'next/navigation'
-import Bento, { type BentoTeamMember } from './Bento'
+import Bento, { type BentoTeamMember, type RevenueChartMonth } from './Bento'
 import ToDoSection from './ToDoSection'
 import QuickBooksReconnectBanner from './QuickBooksReconnectBanner'
 import { fetchClientDeliverableRows } from '@/lib/deliverablesServer'
@@ -50,25 +50,27 @@ async function fetchOrgMemberCount(supabase: SupabaseClient, ctx: OrgCtx): Promi
   return 1 + (count ?? 0)
 }
 
-// ─── Revenus des 13 derniers mois (dont le mois courant) — owner uniquement,
-//     jamais appelée si !ctx.isOwner (cf. dashboard/page.tsx, DashboardPage).
+// ─── Revenus de l'année civile (janvier → décembre, 12 mois) — owner
+//     uniquement, jamais appelée si !ctx.isOwner (cf. DashboardPage).
 //     workspace : filtre additif (si réel) pour qu'une donnée saisie depuis
 //     Betrics/Moi ne remonte jamais dans le tableau de bord AuchuMedia —
 //     tant qu'aucune ligne réelle n'existe (migrations pas encore
 //     appliquées), aucun filtre n'est posé, comportement inchangé.
 //
-// Année civile (janvier → décembre) de l'année du mois affiché, pas une
-// fenêtre glissante de 12 mois — les mois futurs restent à 0 (barre grise
-// minimale, cf. RevenueChartCard) plutôt que de ne pas apparaître.
+// Année de l'année du mois affiché, pas une fenêtre glissante de 12 mois —
+// les mois futurs restent à 0 (barre grise minimale, cf. RevenueChartCard)
+// plutôt que de ne pas apparaître. `fullLabel` (mois complet + année) sert
+// à l'affichage au survol/focus/toucher d'une barre (RevenueChartCard.tsx).
 async function fetchCalendarYearRevenue(supabase: SupabaseClient, ownerId: string, now: Date, workspace: Workspace) {
   const year = now.getFullYear()
-  const months: { key: string; label: string; start: Date; end: Date }[] = []
+  const months: { key: string; label: string; fullLabel: string; start: Date; end: Date }[] = []
   for (let m = 0; m < 12; m++) {
     const start = new Date(year, m, 1)
     const end   = new Date(year, m + 1, 1)
     months.push({
       key: `${year}-${m}`,
       label: start.toLocaleDateString('fr-CA', { month: 'short' }).replace('.', ''),
+      fullLabel: capitalize(start.toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' })),
       start, end,
     })
   }
@@ -95,7 +97,7 @@ async function fetchCalendarYearRevenue(supabase: SupabaseClient, ownerId: strin
   return {
     year,
     currentMonthIndex: now.getMonth(),
-    data: months.map(m => ({ label: capitalize(m.label), amount: totals.get(m.key) ?? 0 })),
+    data: months.map(m => ({ label: capitalize(m.label), fullLabel: m.fullLabel, amount: totals.get(m.key) ?? 0 })),
   }
 }
 
@@ -175,7 +177,7 @@ export default async function DashboardPage() {
 
   // ── Données financières : calculées UNIQUEMENT si owner (jamais pour un
   //    autre rôle, ni dans une variable, ni dans une prop) — cf. canViewFinance.
-  let yearRevenue: { year: number; currentMonthIndex: number; data: { label: string; amount: number }[] } | undefined
+  let yearRevenue: { year: number; currentMonthIndex: number; data: RevenueChartMonth[] } | undefined
   let thisMonth: { revenue: number; expenses: number; profit: number } | undefined
   if (ctx.isOwner) {
     [yearRevenue, thisMonth] = await Promise.all([

@@ -1,11 +1,14 @@
 import Link from 'next/link'
-import { ArrowUpRight } from 'lucide-react'
-import { cn, formatCurrency, avatarSolidColorFromName, getInitials } from '@/lib/utils'
+import { cn, avatarSolidColorFromName, getInitials } from '@/lib/utils'
 import { roleLabel, manageableRoles } from '@/lib/roles'
 import type { OrgRole } from '@/types'
 import ThisMonthCard from './ThisMonthCard'
 import DeliverablesCard from './DeliverablesCard'
 import InviteMemberButton from '@/components/team/InviteMemberButton'
+import { RevenueChartCard, type RevenueChartMonth } from './RevenueChartCard'
+
+export { RevenueChartCard }
+export type { RevenueChartMonth }
 
 export interface BentoDeliverableRow {
   id: string
@@ -79,7 +82,7 @@ export default function Bento({
   subtitle: string
   monthLabel: string
   deliverableRows: BentoDeliverableRow[]
-  yearRevenue?: { year: number; currentMonthIndex: number; data: { label: string; amount: number }[] }
+  yearRevenue?: { year: number; currentMonthIndex: number; data: RevenueChartMonth[] }
   thisMonth?: { revenue: number; expenses: number; profit: number }
   teamMembers?: BentoTeamMember[]
   isOwner: boolean
@@ -112,61 +115,6 @@ export default function Bento({
         )}
       </div>
     </div>
-  )
-}
-
-// `className` : chaque appelant contrôle son propre placement dans sa grille
-// (col-span-8 sur la grille 12 colonnes de l'agence ; aucune classe — donc
-// span par défaut — sur la grille 3 colonnes du tableau de bord "Moi",
-// BentoGoal.tsx, inchangée). `title`/`currentIndex` : optionnels, pour ne
-// pas dupliquer ce composant entre les deux usages —
-//   - Moi (BentoGoal.tsx) : fenêtre glissante de 6 mois, aucun des deux
-//     prop fourni → titre par défaut "Revenus · 6 mois", mois courant =
-//     dernière barre (comportement inchangé).
-//   - Agence (dashboard/page.tsx) : année civile janvier→décembre, les deux
-//     fournis explicitement → titre "Revenus · {année}", mois courant =
-//     l'index réel du mois (pas forcément la dernière barre).
-export function RevenueChartCard({
-  data, className, title, currentIndex,
-}: {
-  data: { label: string; amount: number }[]
-  className?: string
-  title?: string
-  currentIndex?: number
-}) {
-  const max = Math.max(1, ...data.map(d => d.amount))
-  const total = data.reduce((s, d) => s + d.amount, 0)
-  const best = data.reduce((b, d) => (d.amount > b.amount ? d : b), data[0])
-  const activeIndex = currentIndex ?? data.length - 1
-  const isCurrentMonth = (i: number) => i === activeIndex
-
-  return (
-    <article className={cn('bg-white rounded-[32px] p-6 flex flex-col gap-3.5', className)}>
-      <div className="flex justify-between items-start gap-2">
-        <div>
-          <p className="text-[14px] font-semibold text-gray-500">{title ?? `Revenus · ${data.length} mois`}</p>
-          <p className="text-[28px] font-extrabold text-[#0B0B0F] tracking-tight mt-0.5">{formatCurrency(total)}</p>
-          {best && best.amount > 0 && (
-            <p className="text-[12.5px] font-bold text-emerald-700">{best.label} · meilleur mois</p>
-          )}
-        </div>
-        <span className="w-10 h-10 rounded-full bg-[#0B0B0F] text-white flex items-center justify-center flex-shrink-0">
-          <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
-        </span>
-      </div>
-      <div className="flex items-end justify-between gap-2 h-[180px] mt-auto">
-        {data.map((d, i) => (
-          <div key={d.label} className="flex-1 flex flex-col items-center gap-2 justify-end h-full">
-            <div
-              className={cn('w-full max-w-[34px] rounded-full', isCurrentMonth(i) ? 'bg-[#0B0B0F]' : 'bg-[#E1E4E9]')}
-              style={{ height: `${Math.max(4, Math.round((d.amount / max) * 100))}%` }}
-              title={formatCurrency(d.amount)}
-            />
-            <span className="text-[11px] font-semibold text-gray-500">{d.label}</span>
-          </div>
-        ))}
-      </div>
-    </article>
   )
 }
 
