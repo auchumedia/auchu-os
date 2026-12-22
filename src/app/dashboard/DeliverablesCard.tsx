@@ -67,7 +67,7 @@ export default function DeliverablesCard({
   const isPastMonth = isMonthInPast(monthDate)
 
   return (
-    <article className="md:col-span-2 bg-white rounded-[32px] p-6 flex flex-col gap-4">
+    <article className="md:col-span-8 bg-white rounded-[32px] p-6 flex flex-col gap-4">
       <div className="flex justify-between items-center gap-3">
         <div>
           <p className="text-[20px] font-extrabold text-[#0B0B0F]">Livrables du mois</p>

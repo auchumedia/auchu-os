@@ -171,7 +171,7 @@ export default function ThisMonthCard({
   }
 
   return (
-    <article className="font-manrope bg-[#0B0B0F] text-white rounded-[32px] p-6 flex flex-col gap-4 relative">
+    <article className="md:col-span-4 font-manrope bg-[#0B0B0F] text-white rounded-[32px] p-6 flex flex-col gap-4 relative">
       <div className="flex justify-between items-center gap-2 flex-wrap">
         <div className="flex items-center gap-0.5">
           <button

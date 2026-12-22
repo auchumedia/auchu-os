@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, UserPlus } from 'lucide-react'
 import { cn, formatCurrency, avatarSolidColorFromName, getInitials } from '@/lib/utils'
 import { roleLabel } from '@/lib/roles'
 import type { OrgRole } from '@/types'
@@ -52,29 +52,36 @@ const STATUS_STYLES: Record<string, { label: string; bg: string; fg: string }> =
 // ══════════════════════════════════════════════════════════════════════════════
 // Grille bento du tableau de bord — purement visuelle, aucun calcul métier :
 // toutes les données reçues en props sont déjà calculées/scopées par rôle
-// côté serveur (dashboard/page.tsx). Les cartes "Revenus 6 mois", "Ce
-// mois-ci" et "Équipe" ne sont tout simplement pas rendues si les props
-// correspondantes sont absentes — un non-owner/non-director ne les reçoit
-// jamais (ni la donnée, ni le composant).
+// côté serveur (dashboard/page.tsx). Les cartes "Revenus", "Ce mois-ci" et
+// "Équipe" ne sont tout simplement pas rendues si les props correspondantes
+// sont absentes — un non-owner/non-director ne les reçoit jamais (ni la
+// donnée, ni le composant).
+//
+// Grille 12 colonnes (une seule sous md) : Livrables (8) + Équipe (4) ;
+// Finances (4) + Revenus · 13 mois (8). "Cette semaine" (tâches), le
+// mini-calendrier et "Clients en retard" vivent désormais ailleurs —
+// fusionnés dans la carte "À faire maintenant" (ToDoSection.tsx) pour les
+// deux premiers, retiré pour le troisième (redondant avec le retard déjà
+// visible dans Livrables du mois). CalendarCard et WeekTasksCard restent
+// exportés ci-dessous : toujours utilisés tels quels par le tableau de bord
+// "Moi" (BentoGoal.tsx), jamais touchés par cette refonte agence.
 // ══════════════════════════════════════════════════════════════════════════════
 export default function Bento({
   orgName, subtitle, monthLabel,
   deliverableRows,
-  sixMonthRevenue,
+  thirteenMonthRevenue,
   thisMonth,
-  calendarDays,
-  weekTasks,
   teamMembers,
+  isOwner,
 }: {
   orgName: string
   subtitle: string
   monthLabel: string
   deliverableRows: BentoDeliverableRow[]
-  sixMonthRevenue?: { label: string; amount: number }[]
+  thirteenMonthRevenue?: { label: string; amount: number }[]
   thisMonth?: { revenue: number; expenses: number; profit: number }
-  calendarDays: (BentoCalendarDay | null)[]
-  weekTasks: BentoWeekTask[]
   teamMembers?: BentoTeamMember[]
+  isOwner: boolean
 }) {
   return (
     <div className="font-manrope flex flex-col gap-6">
@@ -85,36 +92,38 @@ export default function Bento({
         <p className="mt-2 text-sm text-gray-500">{subtitle}</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
         <DeliverablesCard initialRows={deliverableRows} initialMonthLabel={monthLabel} />
 
-        {sixMonthRevenue && <RevenueChartCard data={sixMonthRevenue} />}
+        {teamMembers && <TeamCard members={teamMembers} isOwner={isOwner} />}
 
         {thisMonth && (
           <ThisMonthCard revenue={thisMonth.revenue} expenses={thisMonth.expenses} profit={thisMonth.profit} />
         )}
 
-        <CalendarCard monthLabel={monthLabel} days={calendarDays} />
-
-        <WeekTasksCard tasks={weekTasks} />
-
-        {teamMembers && <TeamCard members={teamMembers} />}
+        {thirteenMonthRevenue && <RevenueChartCard data={thirteenMonthRevenue} className="md:col-span-8" />}
       </div>
     </div>
   )
 }
 
-export function RevenueChartCard({ data }: { data: { label: string; amount: number }[] }) {
+// `className` : chaque appelant contrôle son propre placement dans sa grille
+// (col-span-8 sur la grille 12 colonnes de l'agence ; aucune classe — donc
+// span par défaut — sur la grille 3 colonnes du tableau de bord "Moi",
+// BentoGoal.tsx, inchangée). Le titre ("Revenus · N mois") se déduit de la
+// longueur de `data` : 6 mois pour Moi, 13 pour l'agence, sans dupliquer ce
+// composant.
+export function RevenueChartCard({ data, className }: { data: { label: string; amount: number }[]; className?: string }) {
   const max = Math.max(1, ...data.map(d => d.amount))
   const total = data.reduce((s, d) => s + d.amount, 0)
   const best = data.reduce((b, d) => (d.amount > b.amount ? d : b), data[0])
   const isCurrentMonth = (i: number) => i === data.length - 1
 
   return (
-    <article className="bg-white rounded-[32px] p-6 flex flex-col gap-3.5">
+    <article className={cn('bg-white rounded-[32px] p-6 flex flex-col gap-3.5', className)}>
       <div className="flex justify-between items-start gap-2">
         <div>
-          <p className="text-[14px] font-semibold text-gray-500">Revenus · 6 mois</p>
+          <p className="text-[14px] font-semibold text-gray-500">Revenus · {data.length} mois</p>
           <p className="text-[28px] font-extrabold text-[#0B0B0F] tracking-tight mt-0.5">{formatCurrency(total)}</p>
           {best && best.amount > 0 && (
             <p className="text-[12.5px] font-bold text-emerald-700">{best.label} · meilleur mois</p>
@@ -217,10 +226,21 @@ export function WeekTasksCard({ tasks }: { tasks: BentoWeekTask[] }) {
   )
 }
 
-function TeamCard({ members }: { members: BentoTeamMember[] }) {
+function TeamCard({ members, isOwner }: { members: BentoTeamMember[]; isOwner: boolean }) {
   return (
-    <article className="bg-white rounded-[32px] p-6 flex flex-col gap-1">
-      <p className="text-[20px] font-extrabold text-[#0B0B0F] mb-2">Équipe</p>
+    <article className="md:col-span-4 bg-white rounded-[32px] p-6 flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <p className="text-[20px] font-extrabold text-[#0B0B0F]">Équipe</p>
+        {isOwner && (
+          <Link
+            href="/dashboard/equipe"
+            className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#F0F1F3] hover:bg-gray-200 text-[#0B0B0F] rounded-full px-3 py-1.5 transition-colors flex-shrink-0"
+          >
+            <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+            Inviter
+          </Link>
+        )}
+      </div>
       {members.length === 0 ? (
         <p className="text-sm text-gray-400 py-4 text-center">Aucun membre pour l'instant.</p>
       ) : (
