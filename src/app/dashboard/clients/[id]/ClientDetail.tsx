@@ -14,6 +14,8 @@ import ClientTasksTab from './ClientTasksTab'
 import InsightTab from './InsightTab'
 import DeletionTab from './DeletionTab'
 import { cn, formatCurrency, formatDate, formatDuration, getInitials } from '@/lib/utils'
+import BentoCard from '@/components/ui/BentoCard'
+import PillTabs from '@/components/ui/PillTabs'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -54,6 +56,12 @@ const ACCESS_PLATFORMS: AccessPlatformCfg[] = [
 ]
 
 const MAX_DOCUMENTS = 10
+
+const STATUS_PILL: Record<string, { label: string; cls: string }> = {
+  actif:    { label: 'Actif',    cls: 'bg-green-50 text-green-700' },
+  prospect: { label: 'Prospect', cls: 'bg-auchu-50 text-auchu-700' },
+  inactif:  { label: 'Inactif',  cls: 'bg-gray-100 text-gray-500'  },
+}
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
@@ -476,19 +484,25 @@ export default function ClientDetail({
     { id: 'portal',    label: 'Portail',                      icon: Globe     },
     ...(canDeleteClient ? [{ id: 'deletion' as Tab, label: 'Suppression', icon: Trash2 }] : []),
   ]
+  const statusPill = STATUS_PILL[client.status] ?? STATUS_PILL.inactif
 
   // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className="space-y-0">
+    <div className="font-manrope space-y-6">
 
       {/* ─── Header card ─────────────────────────────────────────────────────── */}
       <div
-        className="rounded-3xl border border-border-soft shadow-sm overflow-hidden mb-6"
+        className="rounded-[32px] overflow-hidden"
         style={{ background: headerBg }}
       >
-        <div className="px-6 py-5">
-          <div className="flex items-start gap-5">
+        <div className="px-6 pt-5 pb-4">
+          <Link href="/dashboard/clients" className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-[#0B0B0F] transition-colors mb-4">
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Retour aux contacts
+          </Link>
+
+          <div className="flex items-start gap-5 flex-wrap">
 
             {/* Logo */}
             <div className="relative flex-shrink-0">
@@ -509,7 +523,7 @@ export default function ClientDetail({
                   </>
                 ) : (
                   <>
-                    <span className="text-white font-bold text-xl">{getInitials(client.name)}</span>
+                    <span className="text-white font-extrabold text-xl">{getInitials(client.name)}</span>
                     <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <Camera className="w-5 h-5 text-white" />
                     </div>
@@ -527,27 +541,25 @@ export default function ClientDetail({
 
             {/* Identity */}
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="font-display uppercase text-xl text-ink">{client.name}</h1>
-                <span className={cn('badge', {
-                  actif:    'badge-green',
-                  inactif:  'badge-gray',
-                  prospect: 'badge-blue',
-                }[client.status] ?? 'badge-gray')}>
-                  {{ actif: 'Actif', inactif: 'Inactif', prospect: 'Prospect' }[client.status]}
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="text-[28px] font-extrabold text-[#0B0B0F] tracking-tight leading-tight">{client.name}</h1>
+                <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-bold', statusPill.cls)}>
+                  {statusPill.label}
                 </span>
               </div>
               {client.company && <p className="text-sm text-gray-500 mt-0.5">{client.company}</p>}
               {client.platforms?.length > 0 && (
                 <div className="flex gap-1.5 mt-2 flex-wrap">
                   {client.platforms.map(p => (
-                    <span key={p} className="badge badge-gray text-xs">{PLATFORM_LABELS[p] ?? p}</span>
+                    <span key={p} className="rounded-full px-2.5 py-1 text-[11px] font-bold bg-white/70 text-gray-600">
+                      {PLATFORM_LABELS[p] ?? p}
+                    </span>
                   ))}
                 </div>
               )}
               {deliverablesTotal > 0 && (
                 <p className="text-sm text-gray-500 mt-1.5">
-                  Contenus / mois : <span className="font-semibold text-gray-700">{deliverablesTotal}</span>
+                  Contenus / mois : <span className="font-bold text-[#0B0B0F]">{deliverablesTotal}</span>
                 </p>
               )}
             </div>
@@ -587,7 +599,7 @@ export default function ClientDetail({
                   <button
                     onClick={generatePortal}
                     disabled={generatingPortal}
-                    className="btn-primary text-sm gap-1.5 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 text-white text-sm font-bold px-4 py-2.5 rounded-full transition-colors min-h-[44px] disabled:opacity-50"
                     style={{ background: accentBg, border: 'none' }}
                   >
                     {generatingPortal
@@ -606,44 +618,38 @@ export default function ClientDetail({
           </div>
         </div>
 
-        {/* Back */}
-        <div className="px-6 pb-3">
-          <Link href="/dashboard/clients" className="inline-flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-700 transition-colors">
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Retour aux contacts
-          </Link>
-        </div>
-
         {/* Tab nav */}
-        <div className="border-t border-white/60 bg-white/40 px-6 py-3 overflow-x-auto scrollbar-hide">
-          <nav className="flex gap-1.5 min-w-max">
-            {tabs.map(t => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={cn('tab-pill', tab === t.id && 'active-blue')}
-              >
-                <t.icon className="w-3.5 h-3.5" />
-                {t.label}
-              </button>
-            ))}
-          </nav>
+        <div className="px-6 pb-5 overflow-x-auto scrollbar-hide">
+          <PillTabs
+            aria-label="Sections de la fiche contact"
+            active={tab}
+            onChange={key => setTab(key as Tab)}
+            items={tabs.map(t => ({
+              key: t.id,
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <t.icon className="w-3.5 h-3.5" />
+                  {t.label}
+                </span>
+              ),
+            }))}
+          />
         </div>
       </div>
 
       {/* ─── Tab: Vue d'ensemble ─────────────────────────────────────────────── */}
       {tab === 'overview' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {patchError && (
-            <div className="card bg-red-50 border-red-200 py-3 text-sm text-red-600">
+            <BentoCard className="bg-red-50 text-sm text-red-600">
               {patchError}
-            </div>
+            </BentoCard>
           )}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className={cn(canManageSensitive ? 'md:col-span-2' : 'md:col-span-3', 'space-y-5')}>
-            <div className="card">
+            <BentoCard>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-semibold text-gray-900">Informations</h2>
+                <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Informations</h2>
                 {canManageSensitive && (
                   editing ? (
                     <div className="flex gap-2">
@@ -736,12 +742,12 @@ export default function ClientDetail({
                   <InfoRow label="Secteur"     value={client.industry} />
                 </div>
               )}
-            </div>
+            </BentoCard>
 
             {/* ─── Livrables du mois ───────────────────────────────────────── */}
-            <div className="card">
+            <BentoCard>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-semibold text-gray-900">Livrables du mois</h2>
+                <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Livrables du mois</h2>
                 {savingDeliverables && <Loader2 className="w-3.5 h-3.5 text-gray-400 animate-spin" />}
               </div>
               {canManageSensitive ? (
@@ -772,11 +778,11 @@ export default function ClientDetail({
                 </div>
               )}
               <p className="text-sm text-gray-500 mt-3">
-                Total : <span className="font-semibold text-gray-900">{deliverablesTotal}</span> livrable{deliverablesTotal !== 1 ? 's' : ''} / mois
+                Total : <span className="font-bold text-[#0B0B0F]">{deliverablesTotal}</span> livrable{deliverablesTotal !== 1 ? 's' : ''} / mois
               </p>
               <p className="text-xs text-gray-400 mt-1">Affiché dans le portail client comme "Contenu du mois"</p>
 
-              <div className="mt-4 pt-4 border-t border-gray-100">
+              <div className="mt-4 pt-4 border-t border-[#ECEEF1]">
                 {canManageSensitive ? (
                   <div className="max-w-[200px]">
                     <label className="label">Mois de début</label>
@@ -800,7 +806,7 @@ export default function ClientDetail({
                 </p>
               </div>
 
-              <div className="mt-4 pt-4 border-t border-gray-100">
+              <div className="mt-4 pt-4 border-t border-[#ECEEF1]">
                 <h3 className="label mb-2">Ajustement manuel</h3>
                 <p className="text-xs text-gray-400 mb-3">
                   Un nombre positif (retard) ou négatif (crédit) ajouté au solde cumulé, sans toucher aux
@@ -861,7 +867,7 @@ export default function ClientDetail({
               </div>
 
               {canManageQuotas && (
-                <div className="mt-4 pt-4 border-t border-gray-100">
+                <div className="mt-4 pt-4 border-t border-[#ECEEF1]">
                   <h3 className="label mb-2">Quota par mois</h3>
                   <p className="text-xs text-gray-400 mb-3">
                     Fixe un quota différent du défaut pour un mois précis — une valeur à 0 met le client en
@@ -872,7 +878,7 @@ export default function ClientDetail({
                   {monthlyQuotas.length > 0 && (
                     <div className="space-y-1.5 mb-3">
                       {monthlyQuotas.map(q => (
-                        <div key={q.id} className="flex items-center justify-between gap-2 text-sm bg-gray-50 rounded-lg px-3 py-2">
+                        <div key={q.id} className="flex items-center justify-between gap-2 text-sm bg-[#F0F1F3] rounded-lg px-3 py-2">
                           <div className="min-w-0">
                             <span className="font-medium text-gray-900">{formatDate(q.month)}</span>
                             <span className="text-gray-500">
@@ -941,12 +947,12 @@ export default function ClientDetail({
                   </form>
                 </div>
               )}
-            </div>
+            </BentoCard>
 
             {/* ─── Liens plateformes ───────────────────────────────────────── */}
-            <div className="card">
+            <BentoCard>
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-sm font-semibold text-gray-900">Liens plateformes</h2>
+                <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Liens plateformes</h2>
                 {canManageSensitive && (
                   editingLinks ? (
                     <div className="flex gap-2">
@@ -1004,14 +1010,14 @@ export default function ClientDetail({
                   )}
                 </div>
               )}
-            </div>
+            </BentoCard>
 
             {/* ─── Accès plateformes (owner/director) ──────────────────────── */}
             {canManageSensitive && (
-              <div className="card">
+              <BentoCard>
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h2 className="text-sm font-semibold text-gray-900">Accès plateformes</h2>
+                    <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Accès plateformes</h2>
                     <p className="text-xs text-gray-400 mt-0.5">Visible uniquement par owner et director</p>
                   </div>
                   {editingAccess ? (
@@ -1041,7 +1047,7 @@ export default function ClientDetail({
                     const passwordKey = `${p.key}_password` as keyof typeof accessForm
                     const revealed    = !!revealedPasswords[p.key]
                     return (
-                      <div key={p.key} className="border border-gray-100 rounded-xl p-3">
+                      <div key={p.key} className="border border-[#ECEEF1] rounded-xl p-3">
                         <p className="text-xs font-semibold text-gray-500 flex items-center gap-1.5 mb-2">
                           {p.icon ? <p.icon className="w-3.5 h-3.5" /> : <span>{p.emoji}</span>}
                           {p.label}
@@ -1104,14 +1110,14 @@ export default function ClientDetail({
                     )}
                   </div>
                 </div>
-              </div>
+              </BentoCard>
             )}
 
             {/* ─── Documents (owner/director) ──────────────────────────────── */}
             {canManageSensitive && (
-              <div className="card">
+              <BentoCard>
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-sm font-semibold text-gray-900">
+                  <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">
                     Documents
                     <span className="ml-1.5 font-normal text-gray-400">({documents.length}/{MAX_DOCUMENTS})</span>
                   </h2>
@@ -1141,7 +1147,7 @@ export default function ClientDetail({
                 ) : (
                   <div className="space-y-2">
                     {documents.map(doc => (
-                      <div key={doc.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-gray-100">
+                      <div key={doc.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-[#ECEEF1]">
                         <div className="flex items-center gap-2 min-w-0">
                           <FileText className="w-4 h-4 text-gray-400 flex-shrink-0" />
                           <div className="min-w-0">
@@ -1173,19 +1179,19 @@ export default function ClientDetail({
                     ))}
                   </div>
                 )}
-              </div>
+              </BentoCard>
             )}
           </div>
 
           {canManageSensitive && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {clientTimeThisMonth && (
-                <div className="card">
+                <BentoCard>
                   <div className="flex items-center gap-2 mb-3">
                     <Clock className="w-4 h-4 text-gray-400" />
-                    <h2 className="text-sm font-semibold text-gray-900">Temps équipe ce mois</h2>
+                    <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Temps équipe ce mois</h2>
                   </div>
-                  <p className="text-xl font-semibold text-gray-900">{formatDuration(clientTimeThisMonth.totalSeconds)}</p>
+                  <p className="text-2xl font-extrabold text-[#0B0B0F]">{formatDuration(clientTimeThisMonth.totalSeconds)}</p>
                   {clientTimeThisMonth.byMember.length > 0 ? (
                     <ul className="mt-3 space-y-1.5">
                       {clientTimeThisMonth.byMember.map(m => (
@@ -1198,11 +1204,11 @@ export default function ClientDetail({
                   ) : (
                     <p className="text-xs text-gray-400 mt-1.5">Aucun temps enregistré ce mois</p>
                   )}
-                </div>
+                </BentoCard>
               )}
-              <div className="card">
+              <BentoCard>
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-semibold text-gray-900">Notes internes</h2>
+                  <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Notes internes</h2>
                   {saving === 'notes' && <Loader2 className="w-3.5 h-3.5 text-gray-400 animate-spin" />}
                 </div>
                 <textarea
@@ -1213,7 +1219,7 @@ export default function ClientDetail({
                   className="input text-sm resize-none w-full"
                 />
                 <p className="text-xs text-gray-400 mt-1.5">Sauvegarde automatique</p>
-              </div>
+              </BentoCard>
             </div>
           )}
           </div>
@@ -1314,16 +1320,16 @@ function PortalTab({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
       {/* Left — controls */}
-      <div className="space-y-4">
-        <div className="card space-y-4">
-          <h3 className="text-sm font-semibold text-gray-900">Lien de partage sécurisé</h3>
+      <div className="space-y-5">
+        <BentoCard className="space-y-4">
+          <h3 className="text-[16px] font-extrabold text-[#0B0B0F]">Lien de partage sécurisé</h3>
 
           {portalUrl ? (
             <div className="space-y-3">
               {/* URL display */}
-              <div className="bg-gray-50 border border-gray-200 rounded-xl p-3">
+              <div className="bg-[#F0F1F3] rounded-xl p-3">
                 <p className="text-xs text-gray-400 mb-1 font-medium">Lien unique du portail</p>
                 <div className="flex items-center gap-2">
                   <Globe className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
@@ -1355,7 +1361,7 @@ function PortalTab({
               {client.email && (
                 <a
                   href={`mailto:${client.email}?subject=Votre portail ${client.name}&body=Bonjour,%0A%0AVoici votre portail client pour suivre vos projets, contenus et factures :%0A%0A${encodeURIComponent(portalUrl)}%0A%0AN'hésitez pas à le consulter à tout moment.%0A%0ACordialement,`}
-                  className="btn-primary w-full justify-center text-sm gap-1.5"
+                  className="w-full inline-flex items-center justify-center gap-1.5 text-white text-sm font-bold px-4 py-2.5 rounded-full transition-colors min-h-[44px]"
                   style={{ background: accentBg, border: 'none' }}
                 >
                   <FileText className="w-3.5 h-3.5" />
@@ -1377,7 +1383,7 @@ function PortalTab({
               <button
                 onClick={onGenerate}
                 disabled={generatingPortal}
-                className="btn-primary gap-1.5 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 text-white text-sm font-bold px-4 py-2.5 rounded-full transition-colors min-h-[44px] disabled:opacity-50"
                 style={{ background: accentBg, border: 'none' }}
               >
                 {generatingPortal ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
@@ -1390,9 +1396,9 @@ function PortalTab({
               )}
             </div>
           )}
-        </div>
+        </BentoCard>
 
-        <div className="card">
+        <BentoCard>
           <p className="text-sm font-medium text-gray-800 mb-3">Ce que voit le client :</p>
           <ul className="space-y-2">
             {[
@@ -1410,13 +1416,13 @@ function PortalTab({
               </li>
             ))}
           </ul>
-        </div>
+        </BentoCard>
       </div>
 
       {/* Right — preview */}
       <div>
         <p className="text-xs text-gray-400 mb-2 font-medium uppercase tracking-wide">Aperçu du portail</p>
-        <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+        <div className="rounded-[32px] overflow-hidden">
           <div className="p-4" style={{ background: `linear-gradient(135deg, ${client.brand_primary}, ${client.brand_secondary})` }}>
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center overflow-hidden">
@@ -1430,10 +1436,10 @@ function PortalTab({
               </div>
             </div>
           </div>
-          <div className="p-4 bg-gray-50 space-y-3">
+          <div className="p-4 bg-[#F0F1F3] space-y-3">
             <div>
               <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">Calendrier éditorial</p>
-              <div className="bg-white rounded-lg border border-gray-100 px-3 py-2 text-xs text-gray-400 italic">
+              <div className="bg-white rounded-lg px-3 py-2 text-xs text-gray-400 italic">
                 Contenu planifié du mois…
               </div>
             </div>
@@ -1442,7 +1448,7 @@ function PortalTab({
               {invoices.slice(0, 2).map(inv => {
                 const cfg = INVOICE_STATUS_CONFIG[inv.status as keyof typeof INVOICE_STATUS_CONFIG]
                 return (
-                  <div key={inv.id} className="bg-white rounded-lg border border-gray-100 px-3 py-2 mb-1 flex items-center justify-between">
+                  <div key={inv.id} className="bg-white rounded-lg px-3 py-2 mb-1 flex items-center justify-between">
                     <p className="text-xs font-medium text-gray-700">{inv.invoice_number}</p>
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-medium text-gray-700">{formatCurrency(inv.total)}</span>
