@@ -4,6 +4,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { ChevronLeft, ChevronRight, Plus, X, Loader2, Users, Calendar } from 'lucide-react'
 import type { OrgRole } from '@/types'
 import { cn } from '@/lib/utils'
+import PageHeader from '@/components/ui/PageHeader'
+import BentoCard from '@/components/ui/BentoCard'
+import PillTabs from '@/components/ui/PillTabs'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -209,75 +213,59 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
     <div className="space-y-4">
 
       {/* ── Header ────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="page-title">Calendrier</h1>
-          <p className="page-subtitle">{events.length} événement{events.length !== 1 ? 's' : ''}</p>
-        </div>
+      <PageHeader
+        title={<><b>Calendrier</b></>}
+        subtitle={`${events.length} événement${events.length !== 1 ? 's' : ''}`}
+      />
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {/* Vue équipe */}
-          {canManageTeam && (
-            <div className="flex items-center rounded-full border border-gray-200 bg-white overflow-hidden text-sm p-0.5">
-              <button
-                onClick={() => setTeamView(false)}
-                className={cn('px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-colors',
-                  !teamView ? 'bg-auchu-500 text-white' : 'text-gray-600 hover:bg-gray-50')}
-              >
-                <Calendar className="w-3.5 h-3.5" /> Personnel
-              </button>
-              <button
-                onClick={() => setTeamView(true)}
-                className={cn('px-3 py-1.5 rounded-full flex items-center gap-1.5 transition-colors',
-                  teamView ? 'bg-auchu-500 text-white' : 'text-gray-600 hover:bg-gray-50')}
-              >
-                <Users className="w-3.5 h-3.5" /> Équipe
-              </button>
-            </div>
-          )}
+      <div className="flex items-center gap-2 flex-wrap">
+        {/* Vue équipe */}
+        {canManageTeam && (
+          <PillTabs
+            aria-label="Vue personnelle ou équipe"
+            active={teamView ? 'team' : 'perso'}
+            onChange={key => setTeamView(key === 'team')}
+            items={[
+              { key: 'perso', label: <span className="inline-flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> Personnel</span> },
+              { key: 'team',  label: <span className="inline-flex items-center gap-1.5"><Users className="w-3.5 h-3.5" /> Équipe</span> },
+            ]}
+          />
+        )}
 
-          {/* Filtre membre */}
-          {teamView && members.length > 0 && (
-            <select
-              value={selectedMember}
-              onChange={e => setSelectedMember(e.target.value)}
-              className="text-sm border border-gray-200 rounded-full px-3 py-1.5 text-gray-700"
-            >
-              <option value="">Tous les membres</option>
-              {members.map(m => (
-                <option key={m.userId} value={m.userId}>{m.name}</option>
-              ))}
-            </select>
-          )}
+        {/* Filtre membre */}
+        {teamView && members.length > 0 && (
+          <select
+            value={selectedMember}
+            onChange={e => setSelectedMember(e.target.value)}
+            className="text-sm border border-[#ECEEF1] bg-white rounded-full px-3 py-1.5 text-gray-700"
+          >
+            <option value="">Tous les membres</option>
+            {members.map(m => (
+              <option key={m.userId} value={m.userId}>{m.name}</option>
+            ))}
+          </select>
+        )}
 
-          {/* Mois / Semaine toggle */}
-          <div className="flex items-center rounded-full border border-gray-200 bg-white overflow-hidden text-sm p-0.5">
-            <button
-              onClick={() => setView('month')}
-              className={cn('px-3 py-1.5 rounded-full transition-colors',
-                view === 'month' ? 'bg-auchu-500 text-white' : 'text-gray-600 hover:bg-gray-50')}
-            >
-              Mois
-            </button>
-            <button
-              onClick={() => setView('week')}
-              className={cn('px-3 py-1.5 rounded-full transition-colors',
-                view === 'week' ? 'bg-auchu-500 text-white' : 'text-gray-600 hover:bg-gray-50')}
-            >
-              Semaine
-            </button>
-          </div>
+        {/* Mois / Semaine toggle */}
+        <PillTabs
+          aria-label="Vue mois ou semaine"
+          active={view}
+          onChange={key => setView(key as ViewMode)}
+          items={[
+            { key: 'month', label: 'Mois' },
+            { key: 'week',  label: 'Semaine' },
+          ]}
+        />
 
-          {/* Navigation */}
-          <div className="flex items-center gap-1">
-            <button onClick={() => navigate(-1)} className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors">
-              <ChevronLeft className="w-4 h-4 text-gray-600" />
-            </button>
-            <span className="text-sm font-medium text-gray-900 min-w-[180px] text-center">{periodLabel}</span>
-            <button onClick={() => navigate(1)} className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors">
-              <ChevronRight className="w-4 h-4 text-gray-600" />
-            </button>
-          </div>
+        {/* Navigation */}
+        <div className="flex items-center gap-0.5 bg-white rounded-full px-1 py-1">
+          <button onClick={() => navigate(-1)} aria-label="Période précédente" className="p-1.5 rounded-full text-gray-500 hover:text-[#0B0B0F] hover:bg-gray-100 transition-colors">
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="text-sm font-bold text-[#0B0B0F] min-w-[160px] text-center">{periodLabel}</span>
+          <button onClick={() => navigate(1)} aria-label="Période suivante" className="p-1.5 rounded-full text-gray-500 hover:text-[#0B0B0F] hover:bg-gray-100 transition-colors">
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
@@ -299,9 +287,9 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
       ) : view === 'month' ? (
 
         /* ── Month view ─────────────────────────────────────────────────── */
-        <div className="card overflow-hidden p-0">
+        <BentoCard className="p-0 overflow-hidden">
           {/* Day headers */}
-          <div className="grid grid-cols-7 border-b border-gray-100">
+          <div className="grid grid-cols-7 border-b border-[#ECEEF1]">
             {DAYS_FR.map(d => (
               <div key={d} className="py-2 text-center text-xs font-medium text-gray-400 uppercase tracking-wide">
                 {d}
@@ -319,8 +307,8 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
                   key={i}
                   onClick={() => dateStr && openModal(dateStr)}
                   className={cn(
-                    'min-h-[90px] border-b border-r border-gray-100 p-1.5 transition-colors',
-                    dateStr ? 'cursor-pointer hover:bg-gray-50' : 'bg-gray-50/50',
+                    'min-h-[90px] border-b border-r border-[#ECEEF1] p-1.5 transition-colors',
+                    dateStr ? 'cursor-pointer hover:bg-[#F7F8FA]' : 'bg-gray-50/50',
                     isWeekend && dateStr && 'bg-gray-50/30',
                     (i + 1) % 7 === 0 && 'border-r-0',
                     i >= monthCells.length - 7 && 'border-b-0',
@@ -330,7 +318,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
                     <>
                       <div className={cn(
                         'w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium mb-1 ml-auto',
-                        isToday ? 'bg-auchu-600 text-white' : 'text-gray-700'
+                        isToday ? 'bg-[#0B0B0F] text-white' : 'text-gray-700'
                       )}>
                         {parseInt(dateStr.slice(8))}
                       </div>
@@ -359,7 +347,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
               )
             })}
           </div>
-        </div>
+        </BentoCard>
 
       ) : (
 
@@ -370,13 +358,13 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
             const isToday   = dateStr === todayISO
             const day       = new Date(dateStr + 'T12:00:00')
             return (
-              <div key={dateStr} className="card p-2 min-h-[220px] flex flex-col">
+              <BentoCard key={dateStr} className="p-2 min-h-[220px] flex flex-col">
                 {/* Day header */}
                 <div className="text-center mb-2">
                   <p className="text-[10px] text-gray-400 uppercase tracking-wide">{DAYS_FR[i]}</p>
                   <div className={cn(
                     'w-7 h-7 rounded-full flex items-center justify-center text-sm font-semibold mx-auto mt-0.5',
-                    isToday ? 'bg-auchu-600 text-white' : 'text-gray-800'
+                    isToday ? 'bg-[#0B0B0F] text-white' : 'text-gray-800'
                   )}>
                     {day.getDate()}
                   </div>
@@ -408,11 +396,11 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
                 {/* Add button */}
                 <button
                   onClick={() => openModal(dateStr)}
-                  className="mt-2 w-full flex items-center justify-center gap-1 py-1 text-[10px] text-gray-400 hover:text-auchu-600 hover:bg-auchu-50 rounded-lg transition-colors"
+                  className="mt-2 w-full flex items-center justify-center gap-1 py-1 text-[10px] text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] rounded-full transition-colors"
                 >
                   <Plus className="w-3 h-3" /> Ajouter
                 </button>
-              </div>
+              </BentoCard>
             )
           })}
         </div>
@@ -421,12 +409,12 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
       {/* ── Modal création ────────────────────────────────────────────────── */}
       {modal && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h3 className="font-semibold text-gray-900">
+          <div className="bg-white rounded-[32px] shadow-xl w-full max-w-md">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1]">
+              <h3 className="font-extrabold text-[#0B0B0F]">
                 Nouvel événement — {new Date(modal + 'T12:00:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' })}
               </h3>
-              <button onClick={() => setModal(null)} className="text-gray-400 hover:text-gray-600">
+              <button onClick={() => setModal(null)} className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -501,19 +489,12 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
             </div>
 
             <div className="flex gap-2 px-5 pb-5">
-              <button
-                onClick={() => setModal(null)}
-                className="flex-1 btn-secondary"
-              >
+              <SecondaryButton onClick={() => setModal(null)} className="flex-1 justify-center">
                 Annuler
-              </button>
-              <button
-                onClick={handleCreate}
-                disabled={!formTitle.trim() || saving}
-                className="flex-1 btn-primary"
-              >
-                {saving ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : 'Créer'}
-              </button>
+              </SecondaryButton>
+              <PrimaryButton onClick={handleCreate} disabled={!formTitle.trim() || saving} className="flex-1 justify-center">
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Créer'}
+              </PrimaryButton>
             </div>
           </div>
         </div>
