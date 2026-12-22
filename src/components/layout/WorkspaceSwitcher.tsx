@@ -21,11 +21,12 @@ export default function WorkspaceSwitcher({ workspaces }: { workspaces: Workspac
     <div
       role="tablist"
       aria-label="Espaces de travail"
-      className="bg-white rounded-full p-1.5 flex gap-1 flex-wrap"
+      className="bg-white rounded-full p-1.5 flex gap-1 flex-wrap items-center"
     >
       {workspaces.map(w => {
         const zone = w.kind === 'personal' ? 'personal' : 'agency'
         const active = zone === activeZone
+        const isAgency = isAgencyWorkspace(w)
         return (
           <Link
             key={w.id}
@@ -33,21 +34,31 @@ export default function WorkspaceSwitcher({ workspaces }: { workspaces: Workspac
             role="tab"
             aria-selected={active}
             className={cn(
-              'rounded-full pl-2 pr-4 py-2 text-sm font-bold flex items-center gap-2 transition-colors',
+              // min-h-[52px] : la pastille AuchuMedia (36px) est plus grande
+              // que celle de Moi (24px) — une hauteur minimale commune garde
+              // les deux pastilles alignées malgré l'écart de taille.
+              'rounded-full pl-2 pr-4 py-2 min-h-[52px] text-sm font-bold flex items-center gap-2 transition-colors',
               active ? 'bg-[#0B0B0F] text-white' : 'text-gray-500 hover:bg-gray-100'
             )}
           >
-            {w.logo_url ? (
+            {isAgency ? (
+              // Wordmark empilé "AUCHU / MEDIA" (logo_url si défini un jour,
+              // sinon icon-192.png par défaut) — agrandi à 36px pour rester
+              // lisible (illisible à la taille standard des autres
+              // pastilles) ; liseré blanc quand la pastille active est
+              // noire, pour qu'il ne s'y fonde pas.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={w.logo_url || '/icon-192.png'}
+                alt=""
+                className={cn(
+                  'w-9 h-9 rounded-full object-cover flex-shrink-0',
+                  active && 'ring-2 ring-white'
+                )}
+              />
+            ) : w.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={w.logo_url} alt="" className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
-            ) : isAgencyWorkspace(w) ? (
-              // icon-192.png (wordmark carré "AUCHU MEDIA") est illisible
-              // recadré en rond à cette taille — même traitement que le
-              // monogramme de la Sidebar (cercle noir, lettre blanche) plutôt
-              // qu'une image.
-              <span className="w-6 h-6 rounded-full bg-[#0B0B0F] text-white flex items-center justify-center text-[11px] font-extrabold flex-shrink-0">
-                A
-              </span>
             ) : (
               <span className={cn(
                 'w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-extrabold flex-shrink-0',
