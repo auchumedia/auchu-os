@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Pencil, Loader2, X } from 'lucide-react'
+import { Pencil, Loader2 } from 'lucide-react'
 import { cn, formatCurrency } from '@/lib/utils'
 import { isAgencyWorkspace, type Workspace } from '@/lib/workspaces'
+import CloseButton from '@/components/ui/CloseButton'
 
 interface Goal {
   id: string
@@ -63,9 +64,7 @@ export default function GoalCard({
       <article className="bg-white rounded-[32px] p-6 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <p className="text-[14px] font-semibold text-gray-500">Objectif de revenu</p>
-          <button type="button" onClick={() => setEditing(false)} aria-label="Fermer" className="p-1 rounded-lg hover:bg-gray-100 text-gray-400">
-            <X className="w-4 h-4" />
-          </button>
+          <CloseButton onClick={() => setEditing(false)} className="md:p-1 md:rounded-lg md:hover:bg-gray-100 md:text-gray-400" iconClassName="w-4 h-4" />
         </div>
         <form onSubmit={save} className="flex flex-col gap-2.5">
           <input

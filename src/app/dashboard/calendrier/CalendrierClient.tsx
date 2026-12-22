@@ -8,6 +8,7 @@ import PageHeader from '@/components/ui/PageHeader'
 import BentoCard from '@/components/ui/BentoCard'
 import PillTabs from '@/components/ui/PillTabs'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
+import CloseButton from '@/components/ui/CloseButton'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -414,9 +415,11 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
               <h3 className="font-extrabold text-[#0B0B0F]">
                 Nouvel événement — {new Date(modal + 'T12:00:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' })}
               </h3>
-              <button onClick={() => setModal(null)} className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
+              <CloseButton
+                onClick={() => setModal(null)}
+                className="md:p-1 md:-m-1 md:text-gray-400 md:hover:bg-[#F0F1F3] md:hover:text-gray-600"
+                iconClassName="w-5 h-5"
+              />
             </div>
 
             <div className="p-5 space-y-4">

@@ -18,6 +18,7 @@ import BentoCard from '@/components/ui/BentoCard'
 import EmptyState from '@/components/ui/EmptyState'
 import PillTabs from '@/components/ui/PillTabs'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
+import CloseButton from '@/components/ui/CloseButton'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -746,9 +747,7 @@ function ContentPanel({
           <button onClick={onDelete} className="p-2 rounded-full hover:bg-red-50 text-gray-300 hover:text-red-400 transition-colors" title="Supprimer">
             <Trash2 className="w-4 h-4" />
           </button>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-[#F0F1F3] transition-colors" title="Fermer">
-            <X className="w-5 h-5 text-gray-500" />
-          </button>
+          <CloseButton onClick={onClose} className="md:p-2 md:hover:bg-[#F0F1F3]" />
         </div>
       </div>
 
@@ -1083,9 +1082,7 @@ function AddContentModal({
       >
         <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#ECEEF1] flex-shrink-0">
           <h3 className="font-extrabold text-[#0B0B0F]">Nouveau contenu</h3>
-          <button onClick={onClose} className="p-2 -m-2 rounded-full hover:bg-[#F0F1F3] transition-colors">
-            <X className="w-4 h-4 text-gray-500" />
-          </button>
+          <CloseButton onClick={onClose} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
         </div>
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           <div>
@@ -1223,9 +1220,7 @@ function AddEventModal({
               {isTournage ? 'Ajouter un tournage' : 'Ajouter une publication'}
             </h3>
           </div>
-          <button onClick={onClose} className="p-2 -m-2 rounded-full hover:bg-[#F0F1F3] transition-colors">
-            <X className="w-4 h-4 text-gray-500" />
-          </button>
+          <CloseButton onClick={onClose} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
         </div>
 
         <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">

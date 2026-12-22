@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import {
-  MoreHorizontal, RefreshCw, Link2Off, Loader2, X, ChevronLeft, ChevronRight, Plus, Trash2,
+  MoreHorizontal, RefreshCw, Link2Off, Loader2, ChevronLeft, ChevronRight, Plus, Trash2,
 } from 'lucide-react'
 import { cn, formatCurrency, formatDate, formatDatetime } from '@/lib/utils'
+import CloseButton from '@/components/ui/CloseButton'
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '@/lib/finance'
 
 // Carte noire "Ce mois-ci" — owner uniquement (le parent, dashboard/page.tsx,
@@ -387,9 +388,7 @@ function EntryModal({
       <div className="bg-white text-[#0B0B0F] rounded-2xl shadow-2xl w-full max-w-sm p-5" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">{kind === 'revenue' ? 'Nouveau revenu' : 'Nouvelle dépense'}</h3>
-          <button onClick={onClose} aria-label="Fermer" className="p-1 rounded-lg hover:bg-gray-100 text-gray-400">
-            <X className="w-4 h-4" />
-          </button>
+          <CloseButton onClick={onClose} className="md:p-1 md:rounded-lg md:hover:bg-gray-100 md:text-gray-400" iconClassName="w-4 h-4" />
         </div>
         <form onSubmit={submit} className="space-y-3">
           <div>
@@ -511,9 +510,7 @@ function EntriesModal({
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
           <h3 className="font-semibold">Entrées — {monthLabel}</h3>
-          <button onClick={onClose} aria-label="Fermer" className="p-1 rounded-lg hover:bg-gray-100 text-gray-400">
-            <X className="w-4 h-4" />
-          </button>
+          <CloseButton onClick={onClose} className="md:p-1 md:rounded-lg md:hover:bg-gray-100 md:text-gray-400" iconClassName="w-4 h-4" />
         </div>
         <div className="overflow-y-auto flex-1">
           {loading ? (
@@ -578,9 +575,7 @@ function DisconnectConfirmModal({
       <div className="bg-white text-[#0B0B0F] rounded-2xl shadow-2xl w-full max-w-sm p-5" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold">Déconnecter QuickBooks ?</h3>
-          <button onClick={onCancel} aria-label="Fermer" className="p-1 rounded-lg hover:bg-gray-100 text-gray-400">
-            <X className="w-4 h-4" />
-          </button>
+          <CloseButton onClick={onCancel} className="md:p-1 md:rounded-lg md:hover:bg-gray-100 md:text-gray-400" iconClassName="w-4 h-4" />
         </div>
         <p className="text-sm text-gray-500 mb-4">
           Le jeton sera révoqué chez Intuit. Les entrées saisies à la main ne sont jamais supprimées.

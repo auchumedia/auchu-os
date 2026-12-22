@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Plus, Calendar, Trash2, X, Loader2, ListTodo, ArrowRight, Pencil, CheckCheck,
+  Plus, Calendar, Trash2, Loader2, ListTodo, ArrowRight, Pencil, CheckCheck,
   Play, Pause, Square, Clock, History,
 } from 'lucide-react'
 import type { Task, TaskPriority, TaskStatus, TimeEntry } from '@/types'
@@ -13,6 +13,7 @@ import BentoCard from '@/components/ui/BentoCard'
 import EmptyState from '@/components/ui/EmptyState'
 import PillTabs from '@/components/ui/PillTabs'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
+import CloseButton from '@/components/ui/CloseButton'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -429,7 +430,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                   {canCreate && (
                     <button
                       onClick={() => openCreateModal(col.id)}
-                      className="w-6 h-6 flex items-center justify-center rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors"
+                      className="w-10 h-10 -m-2 md:w-6 md:h-6 md:m-0 flex items-center justify-center rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors"
                       title={`Ajouter dans ${TASK_STATUS_LABELS[col.id]}`}
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -505,9 +506,11 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
               <h2 className="text-base font-extrabold text-[#0B0B0F]">
                 {editingTask ? 'Modifier la tâche' : 'Nouvelle tâche'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-700 transition-colors">
-                <X className="w-5 h-5" />
-              </button>
+              <CloseButton
+                onClick={() => setIsModalOpen(false)}
+                className="md:p-1 md:-m-1 md:text-gray-400 md:hover:bg-[#F0F1F3] md:hover:text-gray-700"
+                iconClassName="w-5 h-5"
+              />
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
@@ -557,7 +560,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1.5">Priorité</label>
                   <select
@@ -624,9 +627,11 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                 <h2 className="text-base font-extrabold text-[#0B0B0F]">Historique</h2>
                 <p className="text-xs text-gray-400 truncate">{tasks.find(t => t.id === historyTaskId)?.title}</p>
               </div>
-              <button onClick={() => setHistoryTaskId(null)} className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-700 transition-colors flex-shrink-0">
-                <X className="w-5 h-5" />
-              </button>
+              <CloseButton
+                onClick={() => setHistoryTaskId(null)}
+                className="md:p-1 md:-m-1 md:text-gray-400 md:hover:bg-[#F0F1F3] md:hover:text-gray-700"
+                iconClassName="w-5 h-5"
+              />
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2">
@@ -673,9 +678,11 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
           <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-sm overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1]">
               <h2 className="text-base font-extrabold text-[#0B0B0F]">Ajouter du temps</h2>
-              <button onClick={() => setAddTimeTaskId(null)} className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-700 transition-colors">
-                <X className="w-5 h-5" />
-              </button>
+              <CloseButton
+                onClick={() => setAddTimeTaskId(null)}
+                className="md:p-1 md:-m-1 md:text-gray-400 md:hover:bg-[#F0F1F3] md:hover:text-gray-700"
+                iconClassName="w-5 h-5"
+              />
             </div>
 
             <form onSubmit={submitAddTime} className="p-5 space-y-3">

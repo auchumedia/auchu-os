@@ -4,10 +4,11 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { MoreHorizontal, LogOut, X } from 'lucide-react'
+import { MoreHorizontal, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { buildNavSections, WORKSPACE_DEPENDENT_HREFS } from '@/lib/nav'
 import type { OrgRole } from '@/types'
+import CloseButton from '@/components/ui/CloseButton'
 
 interface Props {
   role?: OrgRole
@@ -83,9 +84,7 @@ export default function BottomNav({ role = 'owner', isAgencyWorkspace = true }: 
           <div className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-white rounded-t-2xl shadow-2xl pb-safe">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
               <p className="font-semibold text-gray-900 text-sm">Plus</p>
-              <button onClick={() => setOpen(false)} className="p-1.5 rounded-lg hover:bg-gray-100">
-                <X className="w-4 h-4 text-gray-500" />
-              </button>
+              <CloseButton onClick={() => setOpen(false)} iconClassName="w-4 h-4 text-gray-500" />
             </div>
             <div className="p-3 space-y-1">
               {menuItems.map(({ href, icon: Icon, label }) => {

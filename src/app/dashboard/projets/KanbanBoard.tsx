@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Calendar, Trash2, X, Loader2, FolderKanban } from 'lucide-react'
+import { Plus, Calendar, Trash2, Loader2, FolderKanban } from 'lucide-react'
 import { Client, ProjectStatus, ProjectPriority } from '@/types'
 import { cn, formatDate } from '@/lib/utils'
 import PageHeader from '@/components/ui/PageHeader'
 import BentoCard from '@/components/ui/BentoCard'
 import EmptyState from '@/components/ui/EmptyState'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
+import CloseButton from '@/components/ui/CloseButton'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -286,7 +287,7 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
                   </div>
                   <button
                     onClick={() => openModal(col.id)}
-                    className="w-6 h-6 flex items-center justify-center rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors"
+                    className="w-10 h-10 -m-2 md:w-6 md:h-6 md:m-0 flex items-center justify-center rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors"
                     title={`Ajouter dans ${col.label}`}
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -333,12 +334,11 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#ECEEF1]">
               <h2 className="text-base font-extrabold text-[#0B0B0F]">Nouveau projet</h2>
-              <button
+              <CloseButton
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-700 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
+                className="md:p-1 md:-m-1 md:text-gray-400 md:hover:bg-[#F0F1F3] md:hover:text-gray-700"
+                iconClassName="w-5 h-5"
+              />
             </div>
 
             {/* Form */}

@@ -2,10 +2,11 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Loader2, X } from 'lucide-react'
+import { Plus, Loader2 } from 'lucide-react'
 import { cn, formatCurrency } from '@/lib/utils'
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '@/lib/finance'
 import { isAgencyWorkspace, type Workspace } from '@/lib/workspaces'
+import CloseButton from '@/components/ui/CloseButton'
 
 // Carte "Ce mois-ci" des espaces non-agence (Betrics/Moi) — même esprit
 // visuel que ThisMonthCard, mais SANS QuickBooks (service_role-only, lié à
@@ -130,9 +131,7 @@ function EntryModal({
       <div className="bg-white text-[#0B0B0F] rounded-2xl shadow-2xl w-full max-w-sm p-5" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">{kind === 'revenue' ? 'Nouveau revenu' : 'Nouvelle dépense'}</h3>
-          <button onClick={onClose} aria-label="Fermer" className="p-1 rounded-lg hover:bg-gray-100 text-gray-400">
-            <X className="w-4 h-4" />
-          </button>
+          <CloseButton onClick={onClose} className="md:p-1 md:rounded-lg md:hover:bg-gray-100 md:text-gray-400" iconClassName="w-4 h-4" />
         </div>
         <form onSubmit={submit} className="space-y-3">
           <div>

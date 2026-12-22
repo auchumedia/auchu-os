@@ -14,6 +14,7 @@ import { avatarColorFromName } from '@/lib/utils'
 import BentoCard from '@/components/ui/BentoCard'
 import EmptyState from '@/components/ui/EmptyState'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
+import CloseButton from '@/components/ui/CloseButton'
 
 const APP_URL = typeof window !== 'undefined' ? window.location.origin : ''
 
@@ -600,9 +601,7 @@ export default function EquipeClient({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-[#0B0B0F]">Créer une équipe</h3>
-              <button onClick={() => setShowCreate(false)} className="p-2 -m-2 rounded-full hover:bg-[#F0F1F3] transition-colors">
-                <X className="w-4 h-4 text-gray-500" />
-              </button>
+              <CloseButton onClick={() => setShowCreate(false)} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
             </div>
             <div className="space-y-4">
               <div>
@@ -632,9 +631,7 @@ export default function EquipeClient({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-[#0B0B0F]">Inviter un membre</h3>
-              <button onClick={() => setShowInvite(false)} className="p-2 -m-2 rounded-full hover:bg-[#F0F1F3] transition-colors">
-                <X className="w-4 h-4 text-gray-500" />
-              </button>
+              <CloseButton onClick={() => setShowInvite(false)} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
             </div>
 
             <div className="space-y-4">

@@ -19,7 +19,11 @@ export default function PillTabs({
   'aria-label': string
 }) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="bg-white rounded-full p-1.5 flex gap-1 flex-wrap">
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className="bg-white rounded-full p-1.5 flex gap-1 flex-nowrap overflow-x-auto scrollbar-hide md:flex-wrap md:overflow-visible"
+    >
       {items.map(item => {
         const isActive = item.key === active
         return (
@@ -30,7 +34,7 @@ export default function PillTabs({
             aria-selected={isActive}
             onClick={() => onChange(item.key)}
             className={cn(
-              'rounded-full px-4 py-2 text-sm font-bold transition-colors whitespace-nowrap',
+              'rounded-full px-4 py-2 text-sm font-bold transition-colors whitespace-nowrap flex-shrink-0',
               isActive ? 'bg-[#0B0B0F] text-white' : 'text-gray-500 hover:bg-gray-100'
             )}
           >
