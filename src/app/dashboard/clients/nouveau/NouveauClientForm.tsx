@@ -2,12 +2,14 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import {
   ArrowLeft, Loader2, User, Mail, Phone, Building2,
   Briefcase, CheckCircle2,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import PageHeader from '@/components/ui/PageHeader'
+import BentoCard from '@/components/ui/BentoCard'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -85,24 +87,23 @@ export default function NouveauClientForm() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link
-          href="/dashboard/clients"
-          className="text-gray-400 hover:text-gray-600 transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="page-title">Nouveau contact</h1>
-          <p className="page-subtitle">Ajoute un contact à ton portefeuille</p>
-        </div>
-      </div>
+      <PageHeader
+        title={<>Nouveau <b>contact</b></>}
+        subtitle="Ajoute un contact à ton portefeuille"
+        actions={
+          <a
+            href="/dashboard/clients"
+            className="text-gray-400 hover:text-[#0B0B0F] transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </a>
+        }
+      />
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* ─── Infos générales ─────────────────────────────────────────────── */}
-        <section className="card space-y-4">
-          <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+        <BentoCard className="space-y-4">
+          <h2 className="text-[16px] font-extrabold text-[#0B0B0F] flex items-center gap-2">
             <User className="w-4 h-4 text-gray-400" />
             Informations générales
           </h2>
@@ -186,11 +187,11 @@ export default function NouveauClientForm() {
               </select>
             </div>
           </div>
-        </section>
+        </BentoCard>
 
         {/* ─── Statut ──────────────────────────────────────────────────────── */}
-        <section className="card space-y-4">
-          <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+        <BentoCard className="space-y-4">
+          <h2 className="text-[16px] font-extrabold text-[#0B0B0F] flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-gray-400" />
             Statut
           </h2>
@@ -237,12 +238,12 @@ export default function NouveauClientForm() {
               })}
             </div>
           </div>
-        </section>
+        </BentoCard>
 
         {/* ─── Plateformes ──────────────────────────────────────────────────── */}
-        <section className="card space-y-4">
+        <BentoCard className="space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-gray-900">Plateformes actives</h2>
+            <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Plateformes actives</h2>
             <p className="text-xs text-gray-400 mt-0.5">Sélectionne les plateformes sur lesquelles ce contact est présent</p>
           </div>
 
@@ -276,12 +277,12 @@ export default function NouveauClientForm() {
               {form.platforms.length} plateforme{form.platforms.length > 1 ? 's' : ''} sélectionnée{form.platforms.length > 1 ? 's' : ''}
             </p>
           )}
-        </section>
+        </BentoCard>
 
         {/* ─── Livrables du mois ───────────────────────────────────────────── */}
-        <section className="card space-y-4">
+        <BentoCard className="space-y-4">
           <div>
-            <h2 className="text-sm font-semibold text-gray-900">Livrables du mois</h2>
+            <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Livrables du mois</h2>
             <p className="text-xs text-gray-400 mt-0.5">Affiché dans le portail client comme "Contenu du mois"</p>
           </div>
 
@@ -307,7 +308,7 @@ export default function NouveauClientForm() {
               />
             </div>
           </div>
-        </section>
+        </BentoCard>
 
         {/* ─── Error ───────────────────────────────────────────────────────── */}
         {error && (
@@ -319,19 +320,18 @@ export default function NouveauClientForm() {
 
         {/* ─── Actions ─────────────────────────────────────────────────────── */}
         <div className="flex items-center justify-end gap-3 pb-8">
-          <Link href="/dashboard/clients" className="btn-secondary">
+          <SecondaryButton href="/dashboard/clients">
             Annuler
-          </Link>
-          <button
+          </SecondaryButton>
+          <PrimaryButton
             type="submit"
             disabled={saving || !form.name.trim()}
-            className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving
               ? <Loader2 className="w-4 h-4 animate-spin" />
               : <User className="w-4 h-4" />}
             {saving ? 'Enregistrement...' : 'Créer le contact'}
-          </button>
+          </PrimaryButton>
         </div>
       </form>
     </div>
