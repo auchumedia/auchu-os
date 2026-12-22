@@ -98,15 +98,29 @@ async function main() {
     process.exit(1)
   }
 
-  const { data: contentA } = await admin.from('content_pieces').insert({
+  // type doit être 'short_form' ou 'long_form' — content_pieces_type_check
+  // (migration 044) a remplacé l'ancienne liste de 027 ('post', 'reel', …),
+  // qui n'est plus acceptée. status='pret' et platform='instagram' restent
+  // valides (044 ne touche que type/status, pas platform/027).
+  const { data: contentA, error: errContentA } = await admin.from('content_pieces').insert({
     user_id: ownerId, client_id: clientA.id, title: '__test_content_A__',
-    type: 'post', platform: 'instagram', status: 'pret', client_notes: 'note originale A',
+    type: 'short_form', platform: 'instagram', status: 'pret', client_notes: 'note originale A',
   }).select('id').single()
 
-  const { data: contentB } = await admin.from('content_pieces').insert({
+  const { data: contentB, error: errContentB } = await admin.from('content_pieces').insert({
     user_id: ownerId, client_id: clientB.id, title: '__test_content_B__',
-    type: 'post', platform: 'instagram', status: 'pret', client_notes: 'note originale B',
+    type: 'short_form', platform: 'instagram', status: 'pret', client_notes: 'note originale B',
   }).select('id').single()
+
+  if (errContentA || errContentB || !contentA || !contentB) {
+    console.error('✗ Création des fixtures content_pieces échouée:')
+    if (errContentA) console.error('  contentA:', errContentA.message)
+    if (errContentB) console.error('  contentB:', errContentB.message)
+    // Les deux contacts de test ont déjà été créés — on les nettoie avant
+    // de sortir, plutôt que de laisser des fixtures orphelines en base.
+    await admin.from('clients').delete().in('id', [clientA.id, clientB.id])
+    process.exit(1)
+  }
 
   try {
     console.log('── (a) Sans jeton, rien ne se lit sur aucune table ni fonction ────────────')
@@ -150,27 +164,51 @@ async function main() {
 
     // Jeton A tente d'écrire sur le contenu de B → doit échouer silencieusement (0 ligne)
     const { data: crossWrite } = await anon.rpc('portal_update_content', {
-      p_token: tokenA, p_content_id: contentB!.id,
+      p_token: tokenA, p_content_id: contentB.id,
       p_set_notes: true, p_client_notes: 'tentative illégitime depuis A', p_set_status: false, p_status: null,
     })
     assert((crossWrite?.length ?? 0) === 0, 'portal_update_content(tokenA, contenu de B) → aucune ligne mise à jour')
 
-    const { data: bUnchanged } = await admin.from('content_pieces').select('client_notes').eq('id', contentB!.id).single()
+    const { data: bUnchanged } = await admin.from('content_pieces').select('client_notes').eq('id', contentB.id).single()
     assert(bUnchanged?.client_notes === 'note originale B', 'le contenu de B est resté inchangé après la tentative illégitime')
 
     // Jeton A écrit sur SON propre contenu → doit réussir
     const { data: ownWrite } = await anon.rpc('portal_update_content', {
-      p_token: tokenA, p_content_id: contentA!.id,
+      p_token: tokenA, p_content_id: contentA.id,
       p_set_notes: true, p_client_notes: 'note mise à jour par A', p_set_status: false, p_status: null,
     })
     assert(ownWrite?.[0]?.client_notes === 'note mise à jour par A', 'portal_update_content(tokenA, son propre contenu) → mise à jour réussie')
 
     // Statut hors whitelist → doit échouer (erreur, pas une mise à jour silencieuse)
     const { error: badStatusErr } = await anon.rpc('portal_update_content', {
-      p_token: tokenA, p_content_id: contentA!.id,
+      p_token: tokenA, p_content_id: contentA.id,
       p_set_notes: false, p_client_notes: null, p_set_status: true, p_status: 'publie',
     })
     assert(!!badStatusErr, "portal_update_content(statut='publie', hors whitelist) → rejeté")
+
+    // Jeton A tente d'APPROUVER le contenu de B → doit échouer (0 ligne, statut de B inchangé)
+    const { data: crossApprove } = await anon.rpc('portal_update_content', {
+      p_token: tokenA, p_content_id: contentB.id,
+      p_set_notes: false, p_client_notes: null, p_set_status: true, p_status: 'approuve',
+    })
+    assert((crossApprove?.length ?? 0) === 0, 'portal_update_content(tokenA, approuver le contenu de B) → aucune ligne mise à jour')
+
+    const { data: bStatusUnchanged } = await admin.from('content_pieces').select('status').eq('id', contentB.id).single()
+    assert(bStatusUnchanged?.status === 'pret', 'le statut du contenu de B est resté inchangé après la tentative illégitime')
+
+    // Jeton B approuve SON PROPRE contenu → doit réussir
+    const { data: ownApprove } = await anon.rpc('portal_update_content', {
+      p_token: tokenB, p_content_id: contentB.id,
+      p_set_notes: false, p_client_notes: null, p_set_status: true, p_status: 'approuve',
+    })
+    assert(ownApprove?.[0]?.status === 'approuve', 'portal_update_content(tokenB, approuver son propre contenu) → mise à jour réussie')
+
+    // Jeton B refuse SON PROPRE contenu → doit réussir (statut repassé à refuse)
+    const { data: ownRefuse } = await anon.rpc('portal_update_content', {
+      p_token: tokenB, p_content_id: contentB.id,
+      p_set_notes: false, p_client_notes: null, p_set_status: true, p_status: 'refuse',
+    })
+    assert(ownRefuse?.[0]?.status === 'refuse', 'portal_update_content(tokenB, refuser son propre contenu) → mise à jour réussie')
 
   } finally {
     console.log('\n── Nettoyage des fixtures ───────────────────────────────────────────────')
