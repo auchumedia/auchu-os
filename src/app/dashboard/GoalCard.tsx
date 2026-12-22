@@ -12,7 +12,7 @@ interface Goal {
   period: 'month' | 'year'
 }
 
-// Carte objectif de revenu (Betrics/Perso) — modifiable par l'owner. Écrit
+// Carte objectif de revenu (Betrics/Moi) — modifiable par l'owner. Écrit
 // via /api/workspaces/goal (RLS workspace_goals: owner-only, migration 060),
 // jamais de logique de calcul ici au-delà de la barre de progression.
 export default function GoalCard({

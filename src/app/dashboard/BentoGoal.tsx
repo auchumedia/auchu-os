@@ -10,7 +10,7 @@ type SupabaseClient = Awaited<ReturnType<typeof createClient>>
 const DOW_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
 
 // ══════════════════════════════════════════════════════════════════════════════
-// Tableau de bord d'un espace NON-agence (Betrics, Perso — kind 'product' ou
+// Tableau de bord d'un espace NON-agence (Betrics, Moi — kind 'product' ou
 // 'personal'). Rendu uniquement pour l'owner (seul rôle qui peut avoir un
 // espace hors AuchuMedia, cf. src/lib/workspaces.ts). Volontairement SANS
 // Livrables/Clients/QuickBooks/Portail/Équipe — ces concepts restent

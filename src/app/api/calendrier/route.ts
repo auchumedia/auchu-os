@@ -43,7 +43,7 @@ export async function GET(req: Request) {
 
   // ── content_pieces avec scheduled_at ────────────────────────────────────────
   // content_pieces reste agency-only (pas de workspace_id, migration 060) —
-  // ne jamais le mélanger au calendrier d'un espace Betrics/Perso.
+  // ne jamais le mélanger au calendrier d'un espace Betrics/Moi.
   const isAgencyContext = !workspaceCtx.ready || isAgencyWorkspace(workspaceCtx.current)
   let contents: { id: string; title: string; scheduled_at: string; client: { name: string } | { name: string }[] | null }[] = []
 

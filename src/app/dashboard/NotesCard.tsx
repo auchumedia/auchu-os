@@ -10,6 +10,12 @@ import { cn } from '@/lib/utils'
 // visible quel que soit l'espace actif ; seul /api/notes (PATCH) écrit.
 export default function NotesCard({ initialContent }: { initialContent: string }) {
   const [content, setContent] = useState(initialContent)
+  // Dernier contenu réellement enregistré — PAS initialContent (figé au
+  // montage) : sans cet état séparé, le bouton "Enregistrer" redevenait
+  // cliquable juste après un enregistrement réussi (content, mis à jour,
+  // ne correspondait plus jamais à la prop initiale), au lieu de se
+  // désactiver tant que rien de nouveau n'a été tapé.
+  const [lastSaved, setLastSaved] = useState(initialContent)
   const [saving, setSaving]   = useState(false)
   const [saved, setSaved]     = useState(false)
   const [error, setError]     = useState<string | null>(null)
@@ -26,6 +32,7 @@ export default function NotesCard({ initialContent }: { initialContent: string }
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) { setError(json.error || 'Erreur'); return }
+      setLastSaved(content)
       setSaved(true)
       setTimeout(() => setSaved(false), 2000)
     } finally {
@@ -40,7 +47,7 @@ export default function NotesCard({ initialContent }: { initialContent: string }
         <button
           type="button"
           onClick={save}
-          disabled={saving || content === initialContent}
+          disabled={saving || content === lastSaved}
           className="text-xs font-bold text-gray-500 hover:text-[#0B0B0F] disabled:opacity-40 disabled:hover:text-gray-500 flex items-center gap-1.5 transition-colors"
         >
           {saving ? (

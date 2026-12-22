@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { NextResponse } from 'next/server'
 
-// Objectif de revenu d'un espace non-agence (Betrics/Perso) — owner
+// Objectif de revenu d'un espace non-agence (Betrics/Moi) — owner
 // uniquement, même périmètre que la RLS "workspace_goals: owner all"
 // (migration 060, using/with check sur user_id = auth.uid()). Une seule
 // ligne "active" par espace : on retrouve la plus récente (workspace_id +

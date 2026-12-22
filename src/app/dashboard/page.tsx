@@ -1,17 +1,13 @@
 import { createClient }  from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { redirect }      from 'next/navigation'
-import Link              from 'next/link'
-import {
-  CheckCircle2, Video, AlertTriangle,
-} from 'lucide-react'
-import FinanceSection from './FinanceSection'
 import Bento, { type BentoCalendarDay, type BentoTeamMember, type BentoWeekTask } from './Bento'
 import BentoGoal from './BentoGoal'
+import ToDoSection from './ToDoSection'
+import QuickBooksReconnectBanner from './QuickBooksReconnectBanner'
 import { fetchClientDeliverableRows } from '@/lib/deliverablesServer'
 import { monthKeyFromDate } from '@/lib/deliverables'
 import { roleSortIndex } from '@/lib/roles'
-import { cn, formatDate } from '@/lib/utils'
 import { isAgencyWorkspace, workspaceOrFilter, type WorkspaceContext } from '@/lib/workspaces'
 import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import type { OrgRole } from '@/types'
@@ -60,7 +56,7 @@ async function fetchOrgMemberCount(supabase: SupabaseClient, ctx: OrgCtx): Promi
 // ─── Revenus des 6 derniers mois (dont le mois courant) — owner uniquement,
 //     jamais appelée si !ctx.isOwner (cf. dashboard/page.tsx, DashboardPage).
 //     workspaceCtx : filtre additif (si .ready) pour qu'une donnée saisie
-//     depuis Betrics/Perso ne remonte jamais dans le tableau de bord
+//     depuis Betrics/Moi ne remonte jamais dans le tableau de bord
 //     AuchuMedia — tant que .ready === false (migrations pas encore
 //     appliquées), aucun filtre n'est posé, comportement inchangé.
 async function fetchSixMonthRevenue(supabase: SupabaseClient, ownerId: string, now: Date, workspaceCtx: WorkspaceContext) {
@@ -271,6 +267,8 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-8">
+      {ctx.isOwner && <QuickBooksReconnectBanner />}
+
       <Bento
         orgName={orgName}
         subtitle={subtitle}
@@ -283,164 +281,7 @@ export default async function DashboardPage() {
         teamMembers={teamMembers}
       />
 
-      <FinanceSection isOwner={ctx.isOwner}>
-        <ToDoColumn supabase={supabase} ctx={ctx} ownerId={ownerId} now={now} />
-      </FinanceSection>
-    </div>
-  )
-}
-
-// ─── 3) "À faire maintenant" — rendue côté serveur, toujours au mois réel
-//     (indépendante du sélecteur de mois de la bande de chiffres clés, qui
-//     sert à consulter l'historique). Scopée par rôle comme le reste. ──────
-async function ToDoColumn({
-  supabase, ctx, ownerId, now,
-}: {
-  supabase: SupabaseClient
-  ctx: OrgCtx
-  ownerId: string
-  now: Date
-}) {
-  const todayISO = now.toISOString().split('T')[0]
-  const weekEnd = new Date(now)
-  weekEnd.setDate(weekEnd.getDate() + 6)
-  const weekEndISO = weekEnd.toISOString().split('T')[0]
-
-  const clientIds = await resolveClientIds(supabase, ctx)
-
-  let pendingApprovalQuery = supabase
-    .from('content_pieces')
-    .select('id, title, client:clients(id, name)')
-    .eq('user_id', ownerId)
-    .eq('status', 'pret')
-    .order('updated_at', { ascending: false })
-    .limit(6)
-  let readyToShootQuery = supabase
-    .from('content_pieces')
-    .select('id, title, scheduled_at, client:clients(id, name)')
-    .eq('user_id', ownerId)
-    .eq('status', 'approuve')
-    .gte('scheduled_at', todayISO)
-    .lte('scheduled_at', weekEndISO)
-    .order('scheduled_at', { ascending: true })
-    .limit(6)
-
-  if (clientIds) {
-    pendingApprovalQuery = pendingApprovalQuery.in('client_id', scopedIn(clientIds))
-    readyToShootQuery = readyToShootQuery.in('client_id', scopedIn(clientIds))
-  }
-
-  const [pendingApprovalRes, readyToShootRes, deliverables] = await Promise.all([
-    pendingApprovalQuery,
-    readyToShootQuery,
-    fetchClientDeliverableRows(supabase, ownerId, clientIds, monthKeyFromDate(now), monthKeyFromDate(now)),
-  ])
-
-  const lateClients = deliverables.rows.filter(r => r.totalLate > 0).slice(0, 6)
-
-  const pendingApproval = (pendingApprovalRes.data ?? []) as any[]
-  const readyToShoot = (readyToShootRes.data ?? []) as any[]
-
-  const hasAnything = pendingApproval.length > 0 || readyToShoot.length > 0 || lateClients.length > 0
-
-  return (
-    <section>
-      <div className="flex items-center gap-2 mb-4">
-        <AlertTriangle className="w-4 h-4 text-auchu-500" />
-        <h2 className="font-semibold text-gray-900">À faire maintenant</h2>
-      </div>
-
-      {!hasAnything ? (
-        <div className="card text-center py-10">
-          <p className="text-sm text-gray-400">Rien à signaler pour l'instant — tout est à jour.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <ToDoList
-            icon={CheckCircle2}
-            iconClass="bg-amber-50 text-amber-600"
-            title="En attente d'approbation"
-            emptyLabel="Rien en attente."
-            items={pendingApproval.map(p => ({
-              id: p.id,
-              primary: p.title,
-              secondary: p.client?.name ?? 'Sans contact',
-              href: p.client?.id ? `/dashboard/clients/${p.client.id}` : undefined,
-            }))}
-          />
-          <ToDoList
-            icon={Video}
-            iconClass="bg-auchu-50 text-auchu-600"
-            title="Prêts à filmer cette semaine"
-            emptyLabel="Rien de prévu cette semaine."
-            items={readyToShoot.map(p => ({
-              id: p.id,
-              primary: p.title,
-              secondary: p.client?.name ?? 'Sans contact',
-              meta: p.scheduled_at ? formatDate(p.scheduled_at) : undefined,
-              href: p.client?.id ? `/dashboard/clients/${p.client.id}` : undefined,
-            }))}
-          />
-          <ToDoList
-            icon={AlertTriangle}
-            iconClass="bg-red-50 text-red-600"
-            title="Clients en retard"
-            emptyLabel="Aucun contact en retard."
-            items={lateClients.map(c => ({
-              id: c.id,
-              primary: c.name,
-              secondary: `${c.totalLate} livrable${c.totalLate !== 1 ? 's' : ''} en retard`,
-              href: `/dashboard/clients/${c.id}`,
-            }))}
-          />
-        </div>
-      )}
-    </section>
-  )
-}
-
-function ToDoList({
-  icon: Icon, iconClass, title, emptyLabel, items,
-}: {
-  icon: React.ElementType
-  iconClass: string
-  title: string
-  emptyLabel: string
-  items: { id: string; primary: string; secondary?: string; meta?: string; href?: string }[]
-}) {
-  return (
-    <div className="card p-0 overflow-hidden">
-      <div className="flex items-center gap-2 px-4 pt-4 pb-3">
-        <div className={cn('w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0', iconClass)}>
-          <Icon className="w-3.5 h-3.5" />
-        </div>
-        <p className="text-xs font-semibold text-gray-700">{title}</p>
-        <span className="text-xs text-gray-400 ml-auto">{items.length}</span>
-      </div>
-      {items.length === 0 ? (
-        <p className="text-xs text-gray-400 px-4 pb-4">{emptyLabel}</p>
-      ) : (
-        <div className="divide-y divide-gray-50">
-          {items.map(item => {
-            const content = (
-              <div className="px-4 py-2.5">
-                <p className="text-sm text-gray-900 truncate">{item.primary}</p>
-                <div className="flex items-center justify-between gap-2 mt-0.5">
-                  {item.secondary && <p className="text-xs text-gray-400 truncate">{item.secondary}</p>}
-                  {item.meta && <span className="text-xs text-gray-400 flex-shrink-0">{item.meta}</span>}
-                </div>
-              </div>
-            )
-            return item.href ? (
-              <Link key={item.id} href={item.href} className="block hover:bg-gray-50/70 transition-colors">
-                {content}
-              </Link>
-            ) : (
-              <div key={item.id}>{content}</div>
-            )
-          })}
-        </div>
-      )}
+      <ToDoSection supabase={supabase} ctx={ctx} ownerId={ownerId} now={now} />
     </div>
   )
 }

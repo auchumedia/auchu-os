@@ -55,6 +55,15 @@ export interface MinimalOrgCtx {
   userId: string
 }
 
+// Ordre d'affichage du sélecteur — Moi, AuchuMedia, Betrics — par type
+// d'espace, jamais par date de création (qui dépend de l'ordre du backfill
+// 059 et n'a aucune signification produit).
+const KIND_SORT_ORDER: Record<WorkspaceKind, number> = {
+  personal: 0,
+  agency: 1,
+  product: 2,
+}
+
 // Jamais appelée pour un non-owner (voir getWorkspaceContext) — évite une
 // requête inutile et garantit qu'un rôle non-owner ne voit jamais rien
 // d'autre qu'AuchuMedia, quel que soit le cookie présent.
@@ -79,7 +88,13 @@ export async function getWorkspaceContext(
     return { ready: false, workspaces: [AUCHUMEDIA_FALLBACK], current: AUCHUMEDIA_FALLBACK }
   }
 
-  const workspaces = data as Workspace[]
+  // created_at (tri SQL ci-dessus) ne sert plus que de repère stable entre
+  // espaces de même kind — l'ordre affiché est entièrement déterminé par
+  // KIND_SORT_ORDER.
+  const workspaces = (data as Workspace[])
+    .slice()
+    .sort((a, b) => KIND_SORT_ORDER[a.kind] - KIND_SORT_ORDER[b.kind])
+
   const current =
     workspaces.find(w => w.id === cookieValue) ??
     workspaces.find(w => w.slug === 'auchumedia') ??

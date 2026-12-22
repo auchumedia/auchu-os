@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 // ─── Dates — mois toujours au 1er, jamais d'horloge dans les calculs purs
 //     (cf. src/lib/insights.ts) ; ici seulement pour l'UI (sélecteur de mois,
 //     fenêtre d'historique des graphiques). Même convention que
-//     FinanceSection.tsx (ChevronLeft/ChevronRight + pilule). ─────────────────
+//     ThisMonthCard.tsx (ChevronLeft/ChevronRight + pilule). ─────────────────
 function monthStart(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1) }
 function shiftMonth(d: Date, delta: number) { return new Date(d.getFullYear(), d.getMonth() + delta, 1) }
 function toMonthParam(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` }

@@ -6,7 +6,7 @@ import { Plus, Loader2, X } from 'lucide-react'
 import { cn, formatCurrency } from '@/lib/utils'
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '@/lib/finance'
 
-// Carte "Ce mois-ci" des espaces non-agence (Betrics/Perso) — même esprit
+// Carte "Ce mois-ci" des espaces non-agence (Betrics/Moi) — même esprit
 // visuel que ThisMonthCard, mais SANS QuickBooks (service_role-only, lié à
 // une seule entreprise réelle — n'a aucun sens hors d'AuchuMedia, cf.
 // docs/workspaces-plan.md §2.3) et avec un ajout d'entrée minimal intégré

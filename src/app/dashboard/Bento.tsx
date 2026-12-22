@@ -4,6 +4,7 @@ import { cn, formatCurrency, avatarSolidColorFromName, getInitials } from '@/lib
 import { roleLabel } from '@/lib/roles'
 import type { OrgRole } from '@/types'
 import ThisMonthCard from './ThisMonthCard'
+import DeliverablesCard from './DeliverablesCard'
 
 export interface BentoDeliverableRow {
   id: string
@@ -85,7 +86,7 @@ export default function Bento({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <DeliverablesCard rows={deliverableRows} monthLabel={monthLabel} />
+        <DeliverablesCard initialRows={deliverableRows} initialMonthLabel={monthLabel} />
 
         {sixMonthRevenue && <RevenueChartCard data={sixMonthRevenue} />}
 
@@ -100,61 +101,6 @@ export default function Bento({
         {teamMembers && <TeamCard members={teamMembers} />}
       </div>
     </div>
-  )
-}
-
-function DeliverablesCard({ rows, monthLabel }: { rows: BentoDeliverableRow[]; monthLabel: string }) {
-  return (
-    <article className="md:col-span-2 bg-white rounded-[32px] p-6 flex flex-col gap-4">
-      <div className="flex justify-between items-center gap-3">
-        <div>
-          <p className="text-[20px] font-extrabold text-[#0B0B0F]">Livrables du mois</p>
-          <p className="text-[13px] text-gray-500 mt-0.5">Le retard se reporte automatiquement au mois suivant</p>
-        </div>
-        <span className="bg-[#F0F1F3] rounded-full px-3.5 py-2 text-[13px] font-bold text-[#0B0B0F] whitespace-nowrap">{monthLabel}</span>
-      </div>
-
-      {rows.length === 0 ? (
-        <p className="text-sm text-gray-400 text-center py-6">Aucun contact avec un objectif de livrables ce mois-ci.</p>
-      ) : (
-        <div className="flex flex-col">
-          {rows.map(r => {
-            const remaining = Math.max(0, r.totalDue - r.totalDelivered)
-            const pct = r.totalDue > 0 ? Math.min(100, Math.round((r.totalDelivered / r.totalDue) * 100)) : 100
-            const barColor = r.totalLate > 0 ? 'bg-amber-500' : r.totalDelivered >= r.totalDue ? 'bg-emerald-500' : 'bg-[#0B0B0F]'
-            return (
-              <Link
-                key={r.id}
-                href={`/dashboard/clients/${r.id}`}
-                className="flex items-center gap-4 py-3.5 border-t border-[#ECEEF1] first:border-t-0 hover:bg-gray-50/60 -mx-2 px-2 rounded-xl transition-colors"
-              >
-                {r.logo_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={r.logo_url} alt="" className="w-11 h-11 rounded-full object-cover flex-shrink-0" />
-                ) : (
-                  <div className={cn('w-11 h-11 rounded-full flex items-center justify-center text-white font-extrabold text-[13px] flex-shrink-0', avatarSolidColorFromName(r.name))}>
-                    {getInitials(r.name)}
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="flex justify-between gap-3 items-baseline">
-                    <span className="font-bold text-[15px] text-[#0B0B0F] truncate">{r.name}</span>
-                    <span className="text-[13px] font-bold text-[#0B0B0F] flex-shrink-0">{r.totalDelivered} / {r.totalDue}</span>
-                  </div>
-                  <p className={cn('text-[12.5px] mt-0.5 mb-2', r.totalLate > 0 ? 'text-red-600 font-medium' : 'text-gray-500')}>
-                    {remaining === 0 ? 'À jour ✓' : `${remaining} à livrer d'ici la fin du mois`}
-                    {r.totalLate > 0 && ` · ${r.totalLate} en retard`}
-                  </p>
-                  <div className="h-2 rounded-full bg-[#ECEEF1] overflow-hidden">
-                    <div className={cn('h-full rounded-full', barColor)} style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              </Link>
-            )
-          })}
-        </div>
-      )}
-    </article>
   )
 }
 
