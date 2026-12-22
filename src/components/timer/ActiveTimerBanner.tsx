@@ -1,20 +1,26 @@
 'use client'
 
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Pause, Play, Square } from 'lucide-react'
 import { useTimer } from '@/lib/timer/TimerContext'
 import { cn, formatDurationWithSeconds } from '@/lib/utils'
 
-// Bannière persistante — visible sur toutes les pages du dashboard tant qu'un
-// chrono est actif (en cours ou en pause), pas seulement sur /dashboard/taches.
-export default function ActiveTimerBanner() {
+// Bannière persistante — visible sur toutes les pages des deux zones
+// (/dashboard, /moi) tant qu'un chrono est actif (en cours ou en pause).
+export default function ActiveTimerBanner({ agencyWorkspaceId }: { agencyWorkspaceId: string }) {
   const { activeEntry, elapsedSeconds, busy, pause, resume, stop } = useTimer()
   const pathname = usePathname()
 
   if (!activeEntry) return null
 
   const isPaused = !activeEntry.segment_started_at
-  const onTachesPage = pathname === '/dashboard/taches'
+  // null (tâche historique sans espace) ou égal à l'espace AuchuMedia → zone
+  // /dashboard ; tout autre workspace_id (Moi/Betrics, seul le owner peut en
+  // avoir) → zone /moi, cf. ActiveTimerEntry.task_workspace_id.
+  const isAgencyTask = !activeEntry.task_workspace_id || activeEntry.task_workspace_id === agencyWorkspaceId
+  const taskHref = isAgencyTask ? '/dashboard/taches' : '/moi/mes-taches'
+  const onTaskPage = pathname === taskHref
 
   return (
     <div className={cn(
@@ -32,14 +38,12 @@ export default function ActiveTimerBanner() {
         )}
         <p className="text-sm font-medium truncate">
           {isPaused ? 'En pause' : 'En cours'} :{' '}
-          {onTachesPage ? (
+          {onTaskPage ? (
             <span>{activeEntry.task_title || 'Tâche'}</span>
           ) : (
-            // Rechargement complet (/dashboard/taches dépend de l'espace
-            // actif) — cf. src/lib/nav.ts WORKSPACE_DEPENDENT_HREFS.
-            <a href="/dashboard/taches" className="underline underline-offset-2 hover:no-underline">
+            <Link href={taskHref} className="underline underline-offset-2 hover:no-underline">
               {activeEntry.task_title || 'Tâche'}
-            </a>
+            </Link>
           )}
           {' '}— <span className="tabular-nums">{formatDurationWithSeconds(elapsedSeconds)}</span>
         </p>

@@ -28,20 +28,21 @@ export async function GET(req: Request) {
   if (url.searchParams.get('active') === 'true') {
     const { data, error } = await supabase
       .from('time_entries')
-      .select('id, task_id, accumulated_seconds, segment_started_at, task:tasks(title)')
+      .select('id, task_id, accumulated_seconds, segment_started_at, task:tasks(title, workspace_id)')
       .eq('user_id', ctx.userId)
       .is('ended_at', null)
       .maybeSingle()
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-    const task = (data as any)?.task as { title: string } | { title: string }[] | null | undefined
-    const taskTitle = Array.isArray(task) ? (task[0]?.title ?? null) : (task?.title ?? null)
+    const task = (data as any)?.task as { title: string; workspace_id: string | null } | { title: string; workspace_id: string | null }[] | null | undefined
+    const t = Array.isArray(task) ? task[0] : task
 
     return NextResponse.json({
       data: data ? {
         id: data.id,
         task_id: data.task_id,
-        task_title: taskTitle,
+        task_title: t?.title ?? null,
+        task_workspace_id: t?.workspace_id ?? null,
         accumulated_seconds: data.accumulated_seconds,
         segment_started_at: data.segment_started_at,
       } : null,
@@ -77,7 +78,7 @@ export async function POST(req: Request) {
 
   const { data: task, error: taskError } = await supabase
     .from('tasks')
-    .select('id, client_id, title')
+    .select('id, client_id, title, workspace_id')
     .eq('id', taskId)
     .eq('user_id', ctx.dataOwnerId)
     .maybeSingle()
@@ -125,5 +126,5 @@ export async function POST(req: Request) {
     .single()
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ data: { ...data, task_title: task.title }, stopped }, { status: 201 })
+  return NextResponse.json({ data: { ...data, task_title: task.title, task_workspace_id: task.workspace_id ?? null }, stopped }, { status: 201 })
 }

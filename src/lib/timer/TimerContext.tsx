@@ -8,6 +8,11 @@ export interface ActiveTimerEntry {
   id: string
   task_id: string
   task_title: string | null
+  // Espace de la tâche chronométrée — permet à ActiveTimerBanner de lier
+  // vers la bonne zone (/dashboard/taches ou /moi/mes-taches), cf. docs/
+  // workspaces-plan.md "Option A". null = tâche historique sans espace
+  // (traitée comme AuchuMedia, même convention que workspaceOrFilter()).
+  task_workspace_id: string | null
   accumulated_seconds: number
   segment_started_at: string | null
 }
@@ -119,6 +124,7 @@ export function TimerProvider({
         id: data.id,
         task_id: data.task_id,
         task_title: data.task_title ?? null,
+        task_workspace_id: data.task_workspace_id ?? null,
         accumulated_seconds: data.accumulated_seconds,
         segment_started_at: data.segment_started_at,
       })
