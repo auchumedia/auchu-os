@@ -10,6 +10,11 @@ import RichTextEditor from '@/components/RichTextEditor'
 // rendu dans le portail client, internal_notes ne doit jamais y transiter.
 type PortalContentPiece = Omit<ContentPiece, 'internal_notes' | 'variants'>
 
+// portal_get_events (migration 057) ne renvoie que les colonnes affichées
+// ici — jamais location/participants/notes/user_id/content_piece_id, que
+// ce composant n'a jamais rendus.
+type PortalCalendarEvent = Pick<CalendarEvent, 'id' | 'type' | 'title' | 'date'>
+
 // ─── Reference helpers ────────────────────────────────────────────────────────
 
 const REF_PLATFORMS: Record<string, { label: string; bg: string; color: string; emoji: string }> = {
@@ -92,7 +97,7 @@ const DAYS_FR   = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim']
 
 interface Props {
   content:  PortalContentPiece[]
-  events:   CalendarEvent[]
+  events:   PortalCalendarEvent[]
   token:    string
   primary:  string
   secondary: string
@@ -204,7 +209,7 @@ export default function PortalContent({ content: initial, events, token, primary
       })
     : []
 
-  const eventsByDay: Record<number, CalendarEvent[]> = {}
+  const eventsByDay: Record<number, PortalCalendarEvent[]> = {}
   monthEvents.forEach(e => {
     const day = new Date(e.date).getDate()
     if (!eventsByDay[day]) eventsByDay[day] = []

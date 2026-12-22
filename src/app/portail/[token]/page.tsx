@@ -1,4 +1,5 @@
 import { createAnonClient } from '@/lib/supabase/anon'
+import type { ContentPiece, CalendarEventType } from '@/types'
 import { notFound } from 'next/navigation'
 import { formatCurrency, formatDate, getInitials, PROJECT_STATUS_LABELS, PROJECT_STATUS_COLORS } from '@/lib/utils'
 import { cn } from '@/lib/utils'
@@ -20,12 +21,13 @@ export default async function PortailPage({
 }) {
   const supabase = createAnonClient()
 
-  const { data: client } = await supabase
-    .from('clients')
-    .select('*')
-    .eq('portal_token', params.token)
-    .eq('portal_enabled', true)
-    .single()
+  // Toutes les lectures passent par des fonctions SECURITY DEFINER
+  // paramétrées par le jeton (migration 057) — chacune revalide
+  // portal_token/portal_enabled EN BASE avant de renvoyer quoi que ce soit,
+  // et ne renvoie jamais que les colonnes réellement affichées ici. anon
+  // n'a plus aucun privilège de lecture direct sur ces tables (058).
+  const { data: clientRows } = await supabase.rpc('portal_get_client', { p_token: params.token })
+  const client = clientRows?.[0] ?? null
 
   if (!client) notFound()
 
@@ -34,50 +36,34 @@ export default async function PortailPage({
     { data: invoices },
     { data: content },
     { data: events },
-    { data: orgInfo },
+    { data: orgInfoRows },
   ] = await Promise.all([
-    supabase
-      .from('projects')
-      .select('id, title, status, priority, deadline')
-      .eq('client_id', client.id)
-      .neq('status', 'annule')
-      .order('created_at', { ascending: false }),
-
-    supabase
-      .from('invoices')
-      .select('id, invoice_number, status, subtotal, total, due_date, paid_at, created_at')
-      .eq('client_id', client.id)
-      .order('created_at', { ascending: false })
-      .limit(10),
-
-    // Colonnes explicites — ne JAMAIS passer à select('*') : ce résultat est
-    // sérialisé dans les props du composant client <PortalContent>, donc
-    // envoyé au navigateur du client. internal_notes (bloc-notes interne à
-    // l'agence) ne doit jamais y figurer.
-    supabase
-      .from('content_pieces')
-      .select('id, client_id, user_id, project_id, title, type, platform, status, body, description, script, client_notes, reference_links, position, scheduled_at, month_target, published_at, ai_generated, created_at, updated_at')
-      .eq('client_id', client.id)
-      .order('position', { ascending: true })
-      .order('created_at', { ascending: false }),
-
-    supabase
-      .from('calendar_events')
-      .select('*')
-      .eq('client_id', client.id)
-      .order('date', { ascending: true }),
-
-    supabase
-      .from('organizations')
-      .select('name, logo_url, primary_color, secondary_color, website, email')
-      .eq('owner_id', client.user_id)
-      .maybeSingle(),
+    supabase.rpc('portal_get_projects', { p_token: params.token }),
+    supabase.rpc('portal_get_invoices', { p_token: params.token }),
+    supabase.rpc('portal_get_content', { p_token: params.token }),
+    supabase.rpc('portal_get_events', { p_token: params.token }),
+    supabase.rpc('portal_get_branding', { p_token: params.token }),
   ])
 
-  const activeProjects    = (projects ?? []).filter(p => p.status !== 'termine')
-  const completedProjects = (projects ?? []).filter(p => p.status === 'termine')
-  const toApprove         = (content ?? []).filter(c => c.status === 'pret')
-  const pendingAmount     = (invoices ?? [])
+  const orgInfo = orgInfoRows?.[0] ?? null
+
+  type PortalProjectRow = { id: string; title: string; status: string; priority: string; deadline: string | null }
+  type PortalInvoiceRow = { id: string; invoice_number: string; status: string; subtotal: number; total: number; due_date: string | null; paid_at: string | null; created_at: string }
+  // Mêmes colonnes que renvoyées par portal_get_content (migration 057) —
+  // jamais internal_notes/variants, qui n'existent pas dans cet ensemble.
+  type PortalContentRow = Omit<ContentPiece, 'internal_notes' | 'variants' | 'client'>
+
+  type PortalEventRow = { id: string; type: CalendarEventType; title: string; date: string }
+
+  const projectRows = (projects ?? []) as PortalProjectRow[]
+  const invoiceRows = (invoices ?? []) as PortalInvoiceRow[]
+  const contentRows = (content ?? []) as PortalContentRow[]
+  const eventRows   = (events ?? []) as PortalEventRow[]
+
+  const activeProjects    = projectRows.filter(p => p.status !== 'termine')
+  const completedProjects = projectRows.filter(p => p.status === 'termine')
+  const toApprove         = contentRows.filter(c => c.status === 'pret')
+  const pendingAmount     = invoiceRows
     .filter(i => i.status === 'envoye' || i.status === 'en_retard')
     .reduce((s, i) => s + i.total, 0)
 
@@ -96,7 +82,7 @@ export default async function PortailPage({
   const currentYear  = now.getFullYear()
   const currentMonth = now.getMonth()
 
-  const publishedThisMonth = (content ?? []).filter(c => {
+  const publishedThisMonth = contentRows.filter(c => {
     if (c.status !== 'publie') return false
     const effective = c.scheduled_at ?? c.month_target ?? c.created_at
     const [y, m] = effective.slice(0, 10).split('-').map(Number)
@@ -156,8 +142,8 @@ export default async function PortailPage({
 
         {/* Contenu interactif (client component) */}
         <PortalContent
-          content={content ?? []}
-          events={events ?? []}
+          content={contentRows}
+          events={eventRows}
           token={params.token}
           primary={primary}
           secondary={secondary}
@@ -199,7 +185,7 @@ export default async function PortailPage({
         )}
 
         {/* ── Factures ───────────────────────────────────────────────────────── */}
-        {(invoices ?? []).length > 0 && (
+        {invoiceRows.length > 0 && (
           <section>
             <div className="flex items-center gap-2 mb-4">
               <div className="w-7 h-7 rounded-lg flex items-center justify-center" style={{ background: gradient }}>
@@ -210,7 +196,7 @@ export default async function PortailPage({
             <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
               {/* Mobile : cartes empilées */}
               <div className="sm:hidden divide-y divide-gray-50">
-                {(invoices ?? []).map(inv => {
+                {invoiceRows.map(inv => {
                   const cfg = INVOICE_STATUS_CONFIG[inv.status as keyof typeof INVOICE_STATUS_CONFIG]
                   return (
                     <div key={inv.id} className="px-4 py-3">
@@ -244,7 +230,7 @@ export default async function PortailPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {(invoices ?? []).map(inv => {
+                  {invoiceRows.map(inv => {
                     const cfg = INVOICE_STATUS_CONFIG[inv.status as keyof typeof INVOICE_STATUS_CONFIG]
                     return (
                       <tr key={inv.id} className="border-b border-gray-50 last:border-0">

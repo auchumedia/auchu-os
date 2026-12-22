@@ -6,41 +6,38 @@ export async function PATCH(
   { params }: { params: { token: string; id: string } }
 ) {
   const supabase = createAnonClient()
-
-  // Verify the token belongs to a portal-enabled client
-  const { data: client } = await supabase
-    .from('clients')
-    .select('id')
-    .eq('portal_token', params.token)
-    .eq('portal_enabled', true)
-    .single()
-
-  if (!client) return NextResponse.json({ error: 'Portail invalide' }, { status: 403 })
-
   const body = await req.json()
 
-  // Only allow updating client_notes and status (approve/refuse)
-  const fields: Record<string, unknown> = {}
-  if ('client_notes' in body) fields.client_notes = body.client_notes
-  if ('status' in body && ['approuve', 'refuse'].includes(body.status)) {
-    fields.status = body.status
-  }
+  // Seuls client_notes et un statut parmi ('approuve', 'refuse') sont
+  // acceptés ici (ce que l'UI du portail permet réellement — boutons
+  // Approuver/Refuser et le champ notes, cf. PortalContent.tsx). Le
+  // whitelist est revérifié À L'INTÉRIEUR de portal_update_content
+  // (migration 057) : ce contrôle applicatif n'est qu'une première barrière,
+  // pas la seule.
+  const setNotes = 'client_notes' in body
+  const setStatus = 'status' in body && ['approuve', 'refuse'].includes(body.status)
 
-  if (Object.keys(fields).length === 0) {
+  if (!setNotes && !setStatus) {
     return NextResponse.json({ error: 'Aucun champ valide' }, { status: 400 })
   }
 
-  // Colonnes explicites — jamais select() nu : la réponse est renvoyée au
-  // navigateur du client, internal_notes et assigned_to ne doivent jamais y
-  // figurer (cf. /api/portail/[token]/contenu/route.ts).
-  const { data, error } = await supabase
-    .from('content_pieces')
-    .update(fields)
-    .eq('id', params.id)
-    .eq('client_id', client.id)
-    .select('id, client_id, user_id, project_id, title, type, platform, status, body, description, script, client_notes, reference_links, position, scheduled_at, month_target, published_at, ai_generated, created_at, updated_at')
-    .single()
+  // portal_update_content valide le jeton, le rattachement du contenu au
+  // client de CE jeton, et le statut autorisé — tout en une seule fonction
+  // SECURITY DEFINER. Un jeton invalide ou un contenu d'un autre client
+  // renvoie un ensemble vide, jamais une erreur qui distinguerait les deux.
+  const { data, error } = await supabase.rpc('portal_update_content', {
+    p_token: params.token,
+    p_content_id: params.id,
+    p_set_notes: setNotes,
+    p_client_notes: setNotes ? body.client_notes : null,
+    p_set_status: setStatus,
+    p_status: setStatus ? body.status : null,
+  })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  return NextResponse.json({ data })
+
+  const updated = data?.[0] ?? null
+  if (!updated) return NextResponse.json({ error: 'Portail invalide ou contenu introuvable' }, { status: 403 })
+
+  return NextResponse.json({ data: updated })
 }

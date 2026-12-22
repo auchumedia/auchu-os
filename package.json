@@ -12,7 +12,8 @@
     "test:insights": "node scripts/test-insights.mts",
     "test:roles": "node scripts/test-roles.mts",
     "test:org": "node scripts/test-org.mts",
-    "test:middleware-auth": "node scripts/test-middleware-auth.mts"
+    "test:middleware-auth": "node scripts/test-middleware-auth.mts",
+    "test:portal-isolation": "node scripts/test-portal-isolation.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.27.0",

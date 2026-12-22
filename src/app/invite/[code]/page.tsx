@@ -21,63 +21,30 @@ async function getInvite(code: string): Promise<InviteInfo | null> {
   const anon           = createAnonClient()
   const normalizedCode = code.toUpperCase().trim()
 
-  console.log('[invite] lookup code:', normalizedCode)
+  // get_invitation_by_code (migration 057) — SECURITY DEFINER, ne renvoie
+  // que l'invitation correspondant à CE code (jamais tout le roster actif :
+  // anon n'a plus aucun accès direct à "invitations"/"organizations"
+  // depuis la migration 058).
+  const { data, error } = await anon.rpc('get_invitation_by_code', { p_code: normalizedCode })
 
-  // Requête principale — .maybeSingle() retourne data:null sans erreur si 0 lignes
-  const { data, error } = await anon
-    .from('invitations')
-    .select('id, code, role, expires_at, org_id, invited_name, invited_email, org:organizations(name)')
-    .eq('code', normalizedCode)
-    .is('used_at', null)
-    .gt('expires_at', new Date().toISOString())
-    .maybeSingle()
-
-  console.log('[invite] data:', JSON.stringify(data), '| error:', JSON.stringify(error))
-
-  if (data) {
-    const org = data.org as unknown as { name: string } | null
-    return {
-      id:            data.id,
-      code:          data.code,
-      role:          data.role,
-      expires_at:    data.expires_at,
-      org_id:        data.org_id,
-      org_name:      org?.name ?? 'Cette agence',
-      invited_name:  (data as any).invited_name  ?? null,
-      invited_email: (data as any).invited_email ?? null,
-    }
+  if (error) {
+    console.error('[invite] get_invitation_by_code error:', error.code, error.message)
+    return null
   }
 
-  // Si erreur de colonne inconnue (migration 013 non appliquée), on réessaie sans ces colonnes
-  if (error && error.code !== 'PGRST116') {
-    console.log('[invite] fallback sans invited_name/invited_email — erreur:', error.code, error.message)
-    const { data: d2, error: e2 } = await anon
-      .from('invitations')
-      .select('id, code, role, expires_at, org_id, org:organizations(name)')
-      .eq('code', normalizedCode)
-      .is('used_at', null)
-      .gt('expires_at', new Date().toISOString())
-      .maybeSingle()
+  const inv = data?.[0]
+  if (!inv) return null
 
-    console.log('[invite] fallback data:', JSON.stringify(d2), '| error:', JSON.stringify(e2))
-
-    if (d2) {
-      const org2 = d2.org as unknown as { name: string } | null
-      return {
-        id:            d2.id,
-        code:          d2.code,
-        role:          d2.role,
-        expires_at:    d2.expires_at,
-        org_id:        d2.org_id,
-        org_name:      org2?.name ?? 'Cette agence',
-        invited_name:  null,
-        invited_email: null,
-      }
-    }
+  return {
+    id:            inv.id,
+    code:          inv.code,
+    role:          inv.role,
+    expires_at:    inv.expires_at,
+    org_id:        inv.org_id,
+    org_name:      inv.org_name ?? 'Cette agence',
+    invited_name:  inv.invited_name  ?? null,
+    invited_email: inv.invited_email ?? null,
   }
-
-  console.log('[invite] aucune invitation trouvée pour ce code')
-  return null
 }
 
 export default async function InvitePage({ params }: { params: { code: string } }) {
