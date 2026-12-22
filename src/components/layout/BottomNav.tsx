@@ -11,11 +11,12 @@ import type { OrgRole } from '@/types'
 
 interface Props {
   role?: OrgRole
+  isAgencyWorkspace?: boolean
 }
 
 // Bar visible : section "Principal". Le reste (Équipe, Compte),
 // dans le même ordre, va dans le menu "Plus".
-export default function BottomNav({ role = 'owner' }: Props) {
+export default function BottomNav({ role = 'owner', isAgencyWorkspace = true }: Props) {
   const pathname = usePathname()
   const router   = useRouter()
   const [open, setOpen] = useState(false)
@@ -26,7 +27,7 @@ export default function BottomNav({ role = 'owner' }: Props) {
     router.push('/auth/login')
   }
 
-  const sections  = buildNavSections(role)
+  const sections  = buildNavSections(role, isAgencyWorkspace)
   const barItems  = sections.find(s => s.key === 'principal')?.items ?? []
   const menuItems = sections.filter(s => s.key !== 'principal').flatMap(s => s.items)
 

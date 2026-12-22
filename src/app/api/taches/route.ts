@@ -1,6 +1,8 @@
 import { createClient }   from '@/lib/supabase/server'
 import { getOrgContext }  from '@/lib/org'
 import { canCreateTasks } from '@/lib/roles'
+import { workspaceOrFilter, workspaceWriteField } from '@/lib/workspaces'
+import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import { NextResponse }   from 'next/server'
 
 const TASK_SELECT = '*, client:clients(id, name, company)'
@@ -10,12 +12,16 @@ export async function GET() {
   if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const supabase = await createClient()
-  const { data, error } = await supabase
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+
+  let query = supabase
     .from('tasks')
     .select(TASK_SELECT)
     .eq('user_id', ctx.dataOwnerId)
     .order('created_at', { ascending: false })
+  if (workspaceCtx.ready) query = query.or(workspaceOrFilter(workspaceCtx.current))
 
+  const { data, error } = await query
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ data })
 }
@@ -38,6 +44,7 @@ export async function POST(req: Request) {
   }
 
   const supabase = await createClient()
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
 
   // ── Validation de la cible d'assignation selon le rôle ────────────────────
   // owner/director : n'importe quel membre actif de l'org (ou eux-mêmes).
@@ -69,6 +76,7 @@ export async function POST(req: Request) {
       client_id:    client_id || null,
       priority:     priority || 'normale',
       deadline:     deadline || null,
+      ...workspaceWriteField(workspaceCtx),
     })
     .select(TASK_SELECT)
     .single()

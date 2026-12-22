@@ -7,10 +7,13 @@ import {
 } from 'lucide-react'
 import FinanceSection from './FinanceSection'
 import Bento, { type BentoCalendarDay, type BentoTeamMember, type BentoWeekTask } from './Bento'
+import BentoGoal from './BentoGoal'
 import { fetchClientDeliverableRows } from '@/lib/deliverablesServer'
 import { monthKeyFromDate } from '@/lib/deliverables'
 import { roleSortIndex } from '@/lib/roles'
 import { cn, formatDate } from '@/lib/utils'
+import { isAgencyWorkspace, workspaceOrFilter, type WorkspaceContext } from '@/lib/workspaces'
+import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import type { OrgRole } from '@/types'
 
 export const dynamic = 'force-dynamic'
@@ -56,7 +59,11 @@ async function fetchOrgMemberCount(supabase: SupabaseClient, ctx: OrgCtx): Promi
 
 // ─── Revenus des 6 derniers mois (dont le mois courant) — owner uniquement,
 //     jamais appelée si !ctx.isOwner (cf. dashboard/page.tsx, DashboardPage).
-async function fetchSixMonthRevenue(supabase: SupabaseClient, ownerId: string, now: Date) {
+//     workspaceCtx : filtre additif (si .ready) pour qu'une donnée saisie
+//     depuis Betrics/Perso ne remonte jamais dans le tableau de bord
+//     AuchuMedia — tant que .ready === false (migrations pas encore
+//     appliquées), aucun filtre n'est posé, comportement inchangé.
+async function fetchSixMonthRevenue(supabase: SupabaseClient, ownerId: string, now: Date, workspaceCtx: WorkspaceContext) {
   const months: { key: string; label: string; start: Date; end: Date }[] = []
   for (let i = 5; i >= 0; i--) {
     const start = new Date(now.getFullYear(), now.getMonth() - i, 1)
@@ -70,12 +77,15 @@ async function fetchSixMonthRevenue(supabase: SupabaseClient, ownerId: string, n
   const rangeStartISO = months[0].start.toISOString().split('T')[0]
   const rangeEndISO   = months[months.length - 1].end.toISOString().split('T')[0]
 
-  const { data } = await supabase
+  let q = supabase
     .from('finance_revenues')
     .select('amount, entry_date')
     .eq('user_id', ownerId)
     .gte('entry_date', rangeStartISO)
     .lt('entry_date', rangeEndISO)
+  if (workspaceCtx.ready) q = q.or(workspaceOrFilter(workspaceCtx.current))
+
+  const { data } = await q
 
   const totals = new Map(months.map(m => [m.key, 0]))
   for (const row of data ?? []) {
@@ -90,14 +100,18 @@ async function fetchSixMonthRevenue(supabase: SupabaseClient, ownerId: string, n
 function capitalize(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
 
 // ─── Revenus/dépenses du mois courant — owner uniquement.
-async function fetchThisMonthFinance(supabase: SupabaseClient, ownerId: string, now: Date) {
+async function fetchThisMonthFinance(supabase: SupabaseClient, ownerId: string, now: Date, workspaceCtx: WorkspaceContext) {
   const startISO = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
   const endISO   = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().split('T')[0]
 
-  const [revRes, expRes] = await Promise.all([
-    supabase.from('finance_revenues').select('amount').eq('user_id', ownerId).gte('entry_date', startISO).lt('entry_date', endISO),
-    supabase.from('finance_expenses').select('amount').eq('user_id', ownerId).gte('entry_date', startISO).lt('entry_date', endISO),
-  ])
+  let revQ = supabase.from('finance_revenues').select('amount').eq('user_id', ownerId).gte('entry_date', startISO).lt('entry_date', endISO)
+  let expQ = supabase.from('finance_expenses').select('amount').eq('user_id', ownerId).gte('entry_date', startISO).lt('entry_date', endISO)
+  if (workspaceCtx.ready) {
+    revQ = revQ.or(workspaceOrFilter(workspaceCtx.current))
+    expQ = expQ.or(workspaceOrFilter(workspaceCtx.current))
+  }
+
+  const [revRes, expRes] = await Promise.all([revQ, expQ])
   const revenue  = (revRes.data ?? []).reduce((s, r) => s + Number(r.amount), 0)
   const expenses = (expRes.data ?? []).reduce((s, e) => s + Number(e.amount), 0)
   return { revenue, expenses, profit: revenue - expenses }
@@ -137,7 +151,7 @@ async function fetchCalendarDays(supabase: SupabaseClient, ownerId: string, clie
 
 // ─── Tâches de la semaine (aujourd'hui → +6 jours) — scopée par rôle comme
 //     /dashboard/taches (owner/director : toute l'org : sinon, assignées).
-async function fetchWeekTasks(supabase: SupabaseClient, ctx: OrgCtx, ownerId: string, now: Date): Promise<BentoWeekTask[]> {
+async function fetchWeekTasks(supabase: SupabaseClient, ctx: OrgCtx, ownerId: string, now: Date, workspaceCtx: WorkspaceContext): Promise<BentoWeekTask[]> {
   const todayISO = now.toISOString().split('T')[0]
   const weekEnd = new Date(now)
   weekEnd.setDate(weekEnd.getDate() + 6)
@@ -153,6 +167,7 @@ async function fetchWeekTasks(supabase: SupabaseClient, ctx: OrgCtx, ownerId: st
     .limit(8)
 
   if (!ctx.isOwner && !ctx.isDirector) q = q.eq('assigned_to', ctx.userId)
+  if (workspaceCtx.ready) q = q.or(workspaceOrFilter(workspaceCtx.current))
 
   const { data } = await q
   return (data ?? []).map((t: any) => {
@@ -207,6 +222,24 @@ export default async function DashboardPage() {
   const now      = new Date()
   const orgName  = ctx.org?.name || 'AuchuMedia'
 
+  // Espaces de travail (Phase 2, étape 1). Tant que workspaceCtx.ready est
+  // false (migrations 059/060 pas encore appliquées, ou rôle non-owner),
+  // workspaceCtx.current est un repli AuchuMedia inerte et AUCUNE requête
+  // ci-dessous n'ajoute de filtre workspace_id — comportement strictement
+  // identique à avant ce chantier.
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+
+  if (!isAgencyWorkspace(workspaceCtx.current)) {
+    return (
+      <BentoGoal
+        supabase={supabase}
+        ownerId={ownerId}
+        workspace={workspaceCtx.current}
+        now={now}
+      />
+    )
+  }
+
   const clientIds = await resolveClientIds(supabase, ctx)
   const monthKey  = monthKeyFromDate(now)
 
@@ -215,7 +248,7 @@ export default async function DashboardPage() {
     fetchActiveClientsCount(supabase, ownerId, clientIds),
     fetchOrgMemberCount(supabase, ctx),
     fetchCalendarDays(supabase, ownerId, clientIds, now),
-    fetchWeekTasks(supabase, ctx, ownerId, now),
+    fetchWeekTasks(supabase, ctx, ownerId, now, workspaceCtx),
   ])
 
   // ── Données financières : calculées UNIQUEMENT si owner (jamais pour un
@@ -224,8 +257,8 @@ export default async function DashboardPage() {
   let thisMonth: { revenue: number; expenses: number; profit: number } | undefined
   if (ctx.isOwner) {
     [sixMonthRevenue, thisMonth] = await Promise.all([
-      fetchSixMonthRevenue(supabase, ownerId, now),
-      fetchThisMonthFinance(supabase, ownerId, now),
+      fetchSixMonthRevenue(supabase, ownerId, now, workspaceCtx),
+      fetchThisMonthFinance(supabase, ownerId, now, workspaceCtx),
     ])
   }
 

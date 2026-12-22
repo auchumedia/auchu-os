@@ -10,11 +10,12 @@ import { roleLabel } from '@/lib/roles'
 import type { OrgRole } from '@/types'
 
 export default function Sidebar({
-  agencyName, userName, role = 'owner',
+  agencyName, userName, role = 'owner', isAgencyWorkspace = true,
 }: {
   agencyName?: string
   userName?: string
   role?: OrgRole
+  isAgencyWorkspace?: boolean
 }) {
   const pathname = usePathname()
   const router   = useRouter()
@@ -25,7 +26,7 @@ export default function Sidebar({
     router.push('/auth/login')
   }
 
-  const navSections = buildNavSections(role).filter(s => s.items.length > 0)
+  const navSections = buildNavSections(role, isAgencyWorkspace).filter(s => s.items.length > 0)
   const allItems = navSections.flatMap(s => s.items)
   const badge = roleLabel(role)
 

@@ -14,14 +14,19 @@ export type NavSection = { key: 'principal' | 'equipe' | 'compte'; label: string
 //               stratege/monteur en lecture seule),
 //               Rapports temps (owner/director uniquement)
 //   Compte    : Paramètres
-export function buildNavSections(role: OrgRole): NavSection[] {
+//
+// isAgencyWorkspace (owner seulement, cf. src/lib/workspaces.ts) : "Contacts"
+// n'a aucun sens hors d'AuchuMedia — clients/content_pieces restent
+// délibérément agency-only (migration 060). Défaut à true pour ne rien
+// changer aux appelants qui ne connaissent pas encore la notion d'espace.
+export function buildNavSections(role: OrgRole, isAgencyWorkspace: boolean = true): NavSection[] {
   const isOwner    = role === 'owner'
   const isDirector = role === 'director'
 
   const principal: NavItem[] = [
     { href: '/dashboard',         icon: LayoutDashboard, label: 'Tableau de bord' },
     { href: '/dashboard/taches',  icon: ListTodo,         label: 'Tâches'          },
-    { href: '/dashboard/clients', icon: Users,            label: 'Contacts'        },
+    ...(isAgencyWorkspace ? [{ href: '/dashboard/clients', icon: Users, label: 'Contacts' }] : []),
   ]
 
   const equipe: NavItem[] = [

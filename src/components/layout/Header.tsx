@@ -1,31 +1,42 @@
 import { Bell } from 'lucide-react'
 import { getInitials } from '@/lib/utils'
+import WorkspaceSwitcher from './WorkspaceSwitcher'
+import type { Workspace } from '@/lib/workspaces'
 
 // En-tête de la coquille (barre latérale + en-tête) — visuel seulement,
-// aucune logique métier. Une seule pastille d'espace pour l'instant
-// (AuchuMedia), non cliquable : pas de bascule Betrics/Perso tant que le
-// multi-espace n'existe pas réellement côté données.
+// aucune logique métier propre. Pastille(s) d'espace : un sélecteur
+// cliquable pour l'owner dès qu'il a plus d'un espace (migrations 059/060
+// appliquées) ; sinon, la même pastille unique et non cliquable qu'avant
+// (comportement identique pour les autres rôles et tant que les migrations
+// ne sont pas appliquées — cf. src/lib/workspaces.ts, ctx.ready).
 export default function Header({
-  orgName, userName, avatarUrl,
+  orgName, userName, avatarUrl, workspaces, currentWorkspaceId, showSwitcher,
 }: {
   orgName: string
   userName: string
   avatarUrl?: string | null
+  workspaces?: Workspace[]
+  currentWorkspaceId?: string
+  showSwitcher?: boolean
 }) {
   const firstName = userName.split(' ')[0].split('@')[0]
   const greeting = greetingForHour(new Date().getHours())
 
   return (
     <header className="font-manrope flex flex-wrap items-center justify-between gap-4">
-      <div role="tablist" aria-label="Espaces de travail" className="bg-white rounded-full p-1.5 flex gap-1">
-        <span
-          role="tab"
-          aria-selected="true"
-          className="rounded-full px-5 py-2.5 text-sm font-bold bg-[#0B0B0F] text-white"
-        >
-          {orgName}
-        </span>
-      </div>
+      {showSwitcher && workspaces && currentWorkspaceId ? (
+        <WorkspaceSwitcher workspaces={workspaces} currentId={currentWorkspaceId} />
+      ) : (
+        <div role="tablist" aria-label="Espaces de travail" className="bg-white rounded-full p-1.5 flex gap-1">
+          <span
+            role="tab"
+            aria-selected="true"
+            className="rounded-full px-5 py-2.5 text-sm font-bold bg-[#0B0B0F] text-white"
+          >
+            {orgName}
+          </span>
+        </div>
+      )}
 
       <div className="flex items-center gap-3">
         <button

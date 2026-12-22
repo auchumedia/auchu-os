@@ -158,7 +158,7 @@ function DeliverablesCard({ rows, monthLabel }: { rows: BentoDeliverableRow[]; m
   )
 }
 
-function RevenueChartCard({ data }: { data: { label: string; amount: number }[] }) {
+export function RevenueChartCard({ data }: { data: { label: string; amount: number }[] }) {
   const max = Math.max(1, ...data.map(d => d.amount))
   const total = data.reduce((s, d) => s + d.amount, 0)
   const best = data.reduce((b, d) => (d.amount > b.amount ? d : b), data[0])
@@ -194,7 +194,7 @@ function RevenueChartCard({ data }: { data: { label: string; amount: number }[] 
   )
 }
 
-function CalendarCard({ monthLabel, days }: { monthLabel: string; days: (BentoCalendarDay | null)[] }) {
+export function CalendarCard({ monthLabel, days }: { monthLabel: string; days: (BentoCalendarDay | null)[] }) {
   return (
     <article className="bg-white rounded-[32px] p-6">
       <div className="flex justify-between items-baseline gap-2">
@@ -226,7 +226,7 @@ function CalendarCard({ monthLabel, days }: { monthLabel: string; days: (BentoCa
   )
 }
 
-function WeekTasksCard({ tasks }: { tasks: BentoWeekTask[] }) {
+export function WeekTasksCard({ tasks }: { tasks: BentoWeekTask[] }) {
   const done = tasks.filter(t => t.status === 'termine' || t.status === 'approuve').length
 
   return (

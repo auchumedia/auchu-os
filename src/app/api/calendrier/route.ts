@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
+import { isAgencyWorkspace, workspaceOrFilter, workspaceWriteField } from '@/lib/workspaces'
+import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import { NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic'
@@ -15,6 +17,7 @@ export async function GET(req: Request) {
   const member = searchParams.get('member')
 
   const supabase = await createClient()
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
 
   const orgWide = team && (ctx.isOwner || ctx.isDirector)
 
@@ -34,24 +37,33 @@ export async function GET(req: Request) {
     // (créés avec user_id = ctx.userId), pas au owner du workspace.
     eventsQuery = eventsQuery.eq('user_id', ctx.userId)
   }
+  if (workspaceCtx.ready) eventsQuery = eventsQuery.or(workspaceOrFilter(workspaceCtx.current))
 
   const { data: rawEvents } = await eventsQuery
 
   // ── content_pieces avec scheduled_at ────────────────────────────────────────
-  let contentsQuery = supabase
-    .from('content_pieces')
-    .select('id, title, scheduled_at, client:clients(name)')
-    .eq('user_id', ctx.dataOwnerId)
-    .not('scheduled_at', 'is', null)
-    .gte('scheduled_at', start)
-    .lte('scheduled_at', end + 'T23:59:59')
+  // content_pieces reste agency-only (pas de workspace_id, migration 060) —
+  // ne jamais le mélanger au calendrier d'un espace Betrics/Perso.
+  const isAgencyContext = !workspaceCtx.ready || isAgencyWorkspace(workspaceCtx.current)
+  let contents: { id: string; title: string; scheduled_at: string; client: { name: string } | { name: string }[] | null }[] = []
 
-  if (!orgWide) {
-    // Vue personnelle : uniquement le contenu assigné à l'utilisateur courant
-    contentsQuery = contentsQuery.eq('assigned_user_id', ctx.userId)
+  if (isAgencyContext) {
+    let contentsQuery = supabase
+      .from('content_pieces')
+      .select('id, title, scheduled_at, client:clients(name)')
+      .eq('user_id', ctx.dataOwnerId)
+      .not('scheduled_at', 'is', null)
+      .gte('scheduled_at', start)
+      .lte('scheduled_at', end + 'T23:59:59')
+
+    if (!orgWide) {
+      // Vue personnelle : uniquement le contenu assigné à l'utilisateur courant
+      contentsQuery = contentsQuery.eq('assigned_user_id', ctx.userId)
+    }
+
+    const res = await contentsQuery
+    contents = res.data ?? []
   }
-
-  const { data: contents } = await contentsQuery
 
   // ── profiles pour les noms d'équipe ───────────────────────────────────────
   const seen: Record<string, true> = {}
@@ -78,7 +90,7 @@ export async function GET(req: Request) {
       clientName: (e.client as any)?.name ?? null,
       source:     'calendar' as const,
     })),
-    ...(contents ?? []).map((c: any) => ({
+    ...contents.map((c: any) => ({
       id:         `content-${c.id}`,
       title:      c.title,
       date:       (c.scheduled_at as string).slice(0, 10),
@@ -103,6 +115,7 @@ export async function POST(req: Request) {
   }
 
   const supabase = await createClient()
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
   const { data, error } = await supabase
     .from('calendar_events')
     .insert({
@@ -112,6 +125,7 @@ export async function POST(req: Request) {
       title,
       date,
       notes: notes || null,
+      ...workspaceWriteField(workspaceCtx),
     })
     .select()
     .single()

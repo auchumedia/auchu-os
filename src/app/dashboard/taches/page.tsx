@@ -2,6 +2,8 @@ import { createClient }   from '@/lib/supabase/server'
 import { getOrgContext }  from '@/lib/org'
 import { redirect }       from 'next/navigation'
 import { canCreateTasks } from '@/lib/roles'
+import { workspaceOrFilter } from '@/lib/workspaces'
+import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import TachesBoard         from './TachesBoard'
 
 export const dynamic = 'force-dynamic'
@@ -15,6 +17,7 @@ export default async function TachesPage() {
 
   const supabase = await createClient()
   const ownerId  = ctx.dataOwnerId
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
 
   // ── Membres assignables + clients liables, selon le rôle ──────────────────
   let members: { id: string; name: string }[] = []
@@ -52,6 +55,7 @@ export default async function TachesPage() {
     // stratege/monteur : uniquement leurs tâches assignées
     tasksQuery = tasksQuery.eq('assigned_to', ctx.userId)
   }
+  if (workspaceCtx.ready) tasksQuery = tasksQuery.or(workspaceOrFilter(workspaceCtx.current))
   const { data: tasks } = await tasksQuery.order('deadline', { ascending: true, nullsFirst: false })
 
   const view = ctx.isOwner || ctx.isDirector ? 'org' : 'perso'

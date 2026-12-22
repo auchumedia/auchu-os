@@ -1,6 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { canViewFinance } from '@/lib/roles'
+import { workspaceOrFilter, workspaceWriteField } from '@/lib/workspaces'
+import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import { NextResponse } from 'next/server'
 
 // Section Finances — owner uniquement (cf. src/lib/roles.ts canViewFinance
@@ -26,14 +28,18 @@ export async function GET(req: Request) {
   const endISO   = new Date(y, m, 1).toISOString().split('T')[0]
 
   const supabase = await createClient()
-  const { data, error } = await supabase
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+
+  let query = supabase
     .from('finance_revenues')
     .select('id, client_id, amount, entry_date, description, source, created_at, client:clients(name)')
     .eq('user_id', ctx.dataOwnerId)
     .gte('entry_date', startISO)
     .lt('entry_date', endISO)
     .order('entry_date', { ascending: false })
+  if (workspaceCtx.ready) query = query.or(workspaceOrFilter(workspaceCtx.current))
 
+  const { data, error } = await query
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ data })
 }
@@ -53,6 +59,7 @@ export async function POST(req: Request) {
   if (!entry_date) return NextResponse.json({ error: 'Date requise' }, { status: 400 })
 
   const supabase = await createClient()
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
   const { data, error } = await supabase
     .from('finance_revenues')
     .insert({
@@ -62,6 +69,7 @@ export async function POST(req: Request) {
       entry_date,
       description,
       source: 'manual',
+      ...workspaceWriteField(workspaceCtx),
     })
     .select()
     .single()

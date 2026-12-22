@@ -2,6 +2,8 @@ import { Manrope } from 'next/font/google'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getOrgContext } from '@/lib/org'
+import { isAgencyWorkspace } from '@/lib/workspaces'
+import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import Sidebar from '@/components/layout/Sidebar'
 import Header from '@/components/layout/Header'
 import BottomNav from '@/components/layout/BottomNav'
@@ -36,6 +38,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // éviter la boucle de redirection (un utilisateur authentifié est
   // normalement renvoyé loin de /auth/login).
   if (!ctx) redirect('/auth/login?error=no_access')
+
+  // Espaces de travail (Phase 2, étape 1) — ctx.ready === false tant que les
+  // migrations 059/060 ne sont pas appliquées ou pour un rôle non-owner ;
+  // dans ce cas workspaceCtx.current est un repli AuchuMedia inerte et rien
+  // ci-dessous ne change de comportement (cf. src/lib/workspaces.ts).
+  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const showWorkspaceSwitcher = workspaceCtx.ready && workspaceCtx.workspaces.length > 1
 
   // Chrono actif de l'utilisateur — chargé ici (une fois, côté serveur) pour
   // que la bannière s'affiche sans flash dès le premier rendu de n'importe
@@ -77,11 +86,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
             agencyName={ctx?.org?.name || user.user_metadata?.agency_name || 'Mon agence'}
             userName={ctx?.userName || user.email || ''}
             role={ctx?.role || 'owner'}
+            isAgencyWorkspace={isAgencyWorkspace(workspaceCtx.current)}
           />
           <main className="flex-1 min-w-0 flex flex-col gap-6">
             <Header
               orgName={ctx?.org?.name || user.user_metadata?.agency_name || 'AuchuOS'}
               userName={ctx?.userName || user.email || ''}
+              workspaces={workspaceCtx.workspaces}
+              currentWorkspaceId={workspaceCtx.current.id}
+              showSwitcher={showWorkspaceSwitcher}
             />
             {/* Même largeur/espacement qu'avant pour les pages non encore
                 refaites visuellement (Contacts, Tâches, Équipe, etc.) —
@@ -92,7 +105,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </div>
           </main>
         </div>
-        <BottomNav role={ctx?.role || 'owner'} />
+        <BottomNav role={ctx?.role || 'owner'} isAgencyWorkspace={isAgencyWorkspace(workspaceCtx.current)} />
       </div>
     </TimerProvider>
   )
