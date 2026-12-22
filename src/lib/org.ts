@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { buildOrgContext, type OrgContext, type OrgResolution, type OrgRole } from '@/lib/orgContext'
 
@@ -22,9 +23,24 @@ async function userHasOwnedData(supabase: SupabaseClient, userId: string): Promi
   return results.some(r => (r.count ?? 0) > 0)
 }
 
-export async function getOrgContext(): Promise<OrgContext | null> {
+// Mémoïsé par requête (React cache) : le layout, la page et les composants
+// serveur d'un même rendu partagent UN SEUL calcul au lieu de refaire
+// chacun getUser + membership + rpc. Aucun partage entre requêtes ni entre
+// utilisateurs : cache() est vidé à chaque nouvelle requête.
+export const getOrgContext = cache(resolveOrgContext)
+
+// Utilisateur authentifié, mémoïsé par requête : getUser() fait un aller-
+// retour réseau vers Supabase Auth, inutile de le répéter entre le layout,
+// getOrgContext et la page.
+export const getAuthUser = cache(async () => {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  return user
+})
+
+async function resolveOrgContext(): Promise<OrgContext | null> {
+  const supabase = await createClient()
+  const user = await getAuthUser()
   if (!user) return null
 
   const userName  = user.user_metadata?.full_name  || user.email?.split('@')[0] || ''
@@ -45,7 +61,7 @@ export async function getOrgContext(): Promise<OrgContext | null> {
   if (memberErr) {
     console.error('[getOrgContext] erreur membership:', memberErr.code, memberErr.message)
   }
-  console.log('[getOrgContext] membership query —', 'user:', user.id, '| found:', !!membership, '| role:', membership?.role, '| org_id:', membership?.org_id, '| org embed:', membership?.org ? 'ok' : 'null')
+  if (process.env.NODE_ENV !== 'production') console.log('[getOrgContext] membership query —', 'user:', user.id, '| found:', !!membership, '| role:', membership?.role, '| org_id:', membership?.org_id, '| org embed:', membership?.org ? 'ok' : 'null')
 
   // Ignore une ligne org_members non-owner si elle pointe vers l'org que
   // l'utilisateur possède lui-même (artefact de données — ex: une invitation

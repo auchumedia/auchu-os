@@ -5,19 +5,23 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { LogOut } from 'lucide-react'
-import { buildNavSections } from '@/lib/nav'
+import { buildNavSections, isNavItemActive } from '@/lib/nav'
 import { roleLabel } from '@/lib/roles'
+import { workspaceFromPath, type WorkspaceInfo, type WorkspaceKey } from '@/lib/workspaces'
+import WorkspaceLogo from './WorkspaceLogo'
 import type { OrgRole } from '@/types'
 
 export default function Sidebar({
-  agencyName, userName, role = 'owner',
+  workspaces, userName, role = 'owner', guest = false,
 }: {
-  agencyName?: string
+  workspaces: Record<WorkspaceKey, WorkspaceInfo>
   userName?: string
   role?: OrgRole
+  guest?: boolean
 }) {
   const pathname = usePathname()
   const router   = useRouter()
+  const workspace = workspaces[workspaceFromPath(pathname)]
 
   async function handleLogout() {
     const supabase = createClient()
@@ -25,41 +29,27 @@ export default function Sidebar({
     router.push('/auth/login')
   }
 
-  const navSections = buildNavSections(role).filter(s => s.items.length > 0)
+  const navSections = buildNavSections(role, workspace.key, guest).filter(s => s.items.length > 0)
   const allItems = navSections.flatMap(s => s.items)
   const badge = roleLabel(role)
 
   return (
     <aside
-      className="hidden md:flex flex-col items-center gap-4 self-start sticky top-7 flex-shrink-0"
+      className="hidden md:flex flex-col items-center gap-4 self-start sticky top-6 flex-shrink-0"
       style={{ width: 'var(--sidebar-width, 80px)' }}
     >
-      {/* Logo — icon.png en petit cercle, jamais le logo horizontal (ratio
-          ~7:1, n'y tiendrait pas). icon.png est blanc sur fond noir : cercle
-          rempli (object-cover, pas de marge) plutôt qu'un carré blanc —
-          bg-black comblant les bords si jamais l'image n'est pas
-          parfaitement carrée, + ring blanc discret pour que le cercle
-          ressorte sur le fond noir. */}
-      <div className="group relative">
-        <div className="w-14 h-14 bg-[#0B0B0F] rounded-full ring-1 ring-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {/* "/icon.png" est intercepté par la convention App Router
-              (src/app/icon.png, favicon) et renvoie une 500 — l'asset pour
-              l'UI vit sous un nom distinct, /icon-192.png, pour ne jamais
-              entrer en collision avec cette route générée. */}
-          <img src="/icon-192.png" alt="AuchuOS" className="w-full h-full object-cover" />
-        </div>
-        <SidebarTooltip label={agencyName || 'AuchuOS'} sub={userName} />
-      </div>
+      {/* Logo de l'espace actif : logo de l'agence, logo de Betrics ou ta
+          photo pour Perso — change dès qu'on bascule d'espace. */}
+      <Link href={workspace.href} className="group relative" aria-label={workspace.label}>
+        <WorkspaceLogo workspace={workspace} size={56} />
+        <SidebarTooltip label={workspace.label} sub={userName} />
+      </Link>
 
       {/* Nav — pastille blanche, icônes rondes, actif en noir plein */}
       <nav aria-label="Navigation" className="bg-white rounded-[40px] p-2.5 flex flex-col items-center gap-2 shadow-sm">
         {allItems.map((item) => {
           const Icon = item.icon
-          const isActive =
-            item.href === '/dashboard'
-              ? pathname === '/dashboard'
-              : pathname.startsWith(item.href)
+          const isActive = isNavItemActive(item.href, pathname)
           return (
             <Link
               key={item.href}
@@ -80,7 +70,7 @@ export default function Sidebar({
 
       {/* Bas — rôle + déconnexion, même esprit (pastille blanche) */}
       <div className="bg-white rounded-[40px] p-2.5 flex flex-col items-center gap-1 shadow-sm">
-        {role !== 'owner' && (
+        {role !== 'owner' && !guest && (
           <span className={cn('text-[8px] px-1.5 py-0.5 rounded-full font-semibold mb-0.5', badge.cls)}>
             {badge.label}
           </span>

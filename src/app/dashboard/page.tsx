@@ -210,29 +210,20 @@ export default async function DashboardPage() {
   const clientIds = await resolveClientIds(supabase, ctx)
   const monthKey  = monthKeyFromDate(now)
 
-  const [deliverables, activeClientsCount, memberCount, calendarDays, weekTasks] = await Promise.all([
+  // Tout en parallèle (avant : finances puis équipe attendaient la fin du
+  // premier lot). Données financières calculées UNIQUEMENT si owner (jamais
+  // pour un autre rôle, ni dans une variable, ni dans une prop) — cf.
+  // canViewFinance. Équipe : owner/director uniquement.
+  const [deliverables, activeClientsCount, memberCount, calendarDays, weekTasks, sixMonthRevenue, thisMonth, teamMembers] = await Promise.all([
     fetchClientDeliverableRows(supabase, ownerId, clientIds, monthKey, monthKey),
     fetchActiveClientsCount(supabase, ownerId, clientIds),
     fetchOrgMemberCount(supabase, ctx),
     fetchCalendarDays(supabase, ownerId, clientIds, now),
     fetchWeekTasks(supabase, ctx, ownerId, now),
+    ctx.isOwner ? fetchSixMonthRevenue(supabase, ownerId, now) : Promise.resolve(undefined),
+    ctx.isOwner ? fetchThisMonthFinance(supabase, ownerId, now) : Promise.resolve(undefined),
+    (ctx.isOwner || ctx.isDirector) ? fetchTeamMembersForCard(supabase, ctx) : Promise.resolve(undefined),
   ])
-
-  // ── Données financières : calculées UNIQUEMENT si owner (jamais pour un
-  //    autre rôle, ni dans une variable, ni dans une prop) — cf. canViewFinance.
-  let sixMonthRevenue: { label: string; amount: number }[] | undefined
-  let thisMonth: { revenue: number; expenses: number; profit: number } | undefined
-  if (ctx.isOwner) {
-    [sixMonthRevenue, thisMonth] = await Promise.all([
-      fetchSixMonthRevenue(supabase, ownerId, now),
-      fetchThisMonthFinance(supabase, ownerId, now),
-    ])
-  }
-
-  // ── Équipe : owner/director uniquement.
-  const teamMembers = (ctx.isOwner || ctx.isDirector)
-    ? await fetchTeamMembersForCard(supabase, ctx)
-    : undefined
 
   const subtitle = `${orgName} · ${activeClientsCount} client${activeClientsCount !== 1 ? 's' : ''} actif${activeClientsCount !== 1 ? 's' : ''} · ${memberCount} membre${memberCount !== 1 ? 's' : ''}`
 
@@ -251,7 +242,13 @@ export default async function DashboardPage() {
       />
 
       <FinanceSection isOwner={ctx.isOwner}>
-        <ToDoColumn supabase={supabase} ctx={ctx} ownerId={ownerId} now={now} />
+        <ToDoColumn
+          supabase={supabase}
+          ownerId={ownerId}
+          now={now}
+          clientIds={clientIds}
+          lateClients={deliverables.rows.filter(r => r.totalLate > 0).slice(0, 6)}
+        />
       </FinanceSection>
     </div>
   )
@@ -260,20 +257,22 @@ export default async function DashboardPage() {
 // ─── 3) "À faire maintenant" — rendue côté serveur, toujours au mois réel
 //     (indépendante du sélecteur de mois de la bande de chiffres clés, qui
 //     sert à consulter l'historique). Scopée par rôle comme le reste. ──────
+// clientIds et lateClients viennent de la page (déjà calculés pour le bento) —
+// avant, cette colonne refaisait resolveClientIds + tout le calcul des
+// livrables une deuxième fois.
 async function ToDoColumn({
-  supabase, ctx, ownerId, now,
+  supabase, ownerId, now, clientIds, lateClients,
 }: {
   supabase: SupabaseClient
-  ctx: OrgCtx
   ownerId: string
   now: Date
+  clientIds: string[] | null
+  lateClients: { id: string; name: string; totalLate: number }[]
 }) {
   const todayISO = now.toISOString().split('T')[0]
   const weekEnd = new Date(now)
   weekEnd.setDate(weekEnd.getDate() + 6)
   const weekEndISO = weekEnd.toISOString().split('T')[0]
-
-  const clientIds = await resolveClientIds(supabase, ctx)
 
   let pendingApprovalQuery = supabase
     .from('content_pieces')
@@ -297,13 +296,10 @@ async function ToDoColumn({
     readyToShootQuery = readyToShootQuery.in('client_id', scopedIn(clientIds))
   }
 
-  const [pendingApprovalRes, readyToShootRes, deliverables] = await Promise.all([
+  const [pendingApprovalRes, readyToShootRes] = await Promise.all([
     pendingApprovalQuery,
     readyToShootQuery,
-    fetchClientDeliverableRows(supabase, ownerId, clientIds, monthKeyFromDate(now), monthKeyFromDate(now)),
   ])
-
-  const lateClients = deliverables.rows.filter(r => r.totalLate > 0).slice(0, 6)
 
   const pendingApproval = (pendingApprovalRes.data ?? []) as any[]
   const readyToShoot = (readyToShootRes.data ?? []) as any[]

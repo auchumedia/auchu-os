@@ -18,3 +18,7 @@ export async function PATCH(req: Request) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ success: true })
 }
+
+// navigator.sendBeacon (sauvegarde à la sortie de page, cf. perso/NotesCard)
+// ne sait envoyer que des POST.
+export const POST = PATCH

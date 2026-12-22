@@ -6,16 +6,18 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { MoreHorizontal, LogOut, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { buildNavSections } from '@/lib/nav'
+import { buildNavSections, isNavItemActive } from '@/lib/nav'
+import { workspaceFromPath } from '@/lib/workspaces'
 import type { OrgRole } from '@/types'
 
 interface Props {
   role?: OrgRole
+  guest?: boolean
 }
 
 // Bar visible : section "Principal". Le reste (Équipe, Compte),
 // dans le même ordre, va dans le menu "Plus".
-export default function BottomNav({ role = 'owner' }: Props) {
+export default function BottomNav({ role = 'owner', guest = false }: Props) {
   const pathname = usePathname()
   const router   = useRouter()
   const [open, setOpen] = useState(false)
@@ -26,12 +28,11 @@ export default function BottomNav({ role = 'owner' }: Props) {
     router.push('/auth/login')
   }
 
-  const sections  = buildNavSections(role)
+  const sections  = buildNavSections(role, workspaceFromPath(pathname), guest)
   const barItems  = sections.find(s => s.key === 'principal')?.items ?? []
   const menuItems = sections.filter(s => s.key !== 'principal').flatMap(s => s.items)
 
-  const isActive = (href: string) =>
-    href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(href)
+  const isActive = (href: string) => isNavItemActive(href, pathname)
 
   return (
     <>
