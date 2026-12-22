@@ -2,6 +2,7 @@ import { createClient }   from '@/lib/supabase/server'
 import { getOrgContext }  from '@/lib/org'
 import { redirect }       from 'next/navigation'
 import SettingsClient     from './SettingsClient'
+import PageHeader         from '@/components/ui/PageHeader'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Paramètres' }
@@ -51,12 +52,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-8 max-w-2xl mx-auto">
 
-      <div>
-        <h1 className="page-title">Paramètres</h1>
-        <p className="page-subtitle">
-          Gérez votre profil et votre organisation
-        </p>
-      </div>
+      <PageHeader title={<><b>Paramètres</b></>} subtitle="Gérez votre profil et votre organisation" />
 
       {/* ── Sections éditables (client component) ───────────────────────────── */}
       <SettingsClient

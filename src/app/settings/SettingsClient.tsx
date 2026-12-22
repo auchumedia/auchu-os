@@ -7,6 +7,8 @@ import {
   MapPin, Palette, Camera, Wallet,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import BentoCard from '@/components/ui/BentoCard'
+import { PrimaryButton } from '@/components/ui/Button'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -64,7 +66,7 @@ function ColorPicker({ label, value, onChange }: {
       <button
         type="button"
         onClick={() => ref.current?.click()}
-        className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-gray-200 hover:border-auchu-300 transition-colors bg-white group w-full"
+        className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-[#ECEEF1] hover:border-gray-300 transition-colors bg-white group w-full"
       >
         <div
           className="w-8 h-8 rounded-lg flex-shrink-0 border border-white shadow-sm ring-1 ring-gray-200 group-hover:scale-105 transition-transform"
@@ -104,15 +106,15 @@ function AvatarZone({
       aria-label="Changer la photo"
       className={cn(
         'relative w-20 h-20 flex-shrink-0 group overflow-hidden cursor-pointer',
-        'bg-auchu-50 flex items-center justify-center',
-        'border-2 border-dashed border-auchu-200 hover:border-auchu-400 transition-colors',
+        'bg-[#F0F1F3] flex items-center justify-center',
+        'border-2 border-dashed border-gray-300 hover:border-gray-400 transition-colors',
         shapeClass,
       )}
     >
       {url ? (
         <img src={url} alt="" className="w-full h-full object-cover" />
       ) : (
-        <span className="text-auchu-700 font-bold text-xl select-none">{initials}</span>
+        <span className="text-[#0B0B0F] font-bold text-xl select-none">{initials}</span>
       )}
       <div className={cn(
         'absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity',
@@ -139,14 +141,11 @@ function SaveButton({ section, saving, saved, onClick }: {
   const isLoading = saving === section
   const isDone    = saved  === section
   return (
-    <button
+    <PrimaryButton
       type="button"
       onClick={onClick}
       disabled={!!saving}
-      className={cn(
-        'btn-primary disabled:opacity-60 transition-all min-w-[130px] justify-center',
-        isDone && 'bg-green-600 hover:bg-green-700',
-      )}
+      className={cn('min-w-[130px] justify-center transition-all', isDone && 'bg-green-600 hover:bg-green-700')}
     >
       {isLoading ? (
         <><Loader2 className="w-4 h-4 animate-spin" /> Sauvegarde…</>
@@ -155,7 +154,7 @@ function SaveButton({ section, saving, saved, onClick }: {
       ) : (
         'Sauvegarder'
       )}
-    </button>
+    </PrimaryButton>
   )
 }
 
@@ -300,14 +299,14 @@ export default function SettingsClient({ userId, isOwner, org, profile, billingC
           SECTION ORGANISATION
       ══════════════════════════════════════════════════════════════════════ */}
       {isOwner && org && (
-        <section className="card space-y-6">
+        <BentoCard className="space-y-6">
 
           {/* Header */}
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 bg-auchu-100 rounded-lg flex items-center justify-center">
-              <Building2 className="w-4 h-4 text-auchu-600" />
+            <div className="w-7 h-7 bg-[#F0F1F3] rounded-lg flex items-center justify-center">
+              <Building2 className="w-4 h-4 text-[#0B0B0F]" />
             </div>
-            <h2 className="font-semibold text-gray-900">Mon organisation</h2>
+            <h2 className="font-extrabold text-[#0B0B0F]">Mon organisation</h2>
           </div>
 
           {/* Logo + nom */}
@@ -469,24 +468,24 @@ export default function SettingsClient({ userId, isOwner, org, profile, billingC
               {orgError}
             </p>
           )}
-          <div className="pt-2 border-t border-gray-100">
+          <div className="pt-2 border-t border-[#ECEEF1]">
             <SaveButton section="org" saving={saving} saved={saved} onClick={saveOrg} />
           </div>
 
-        </section>
+        </BentoCard>
       )}
 
       {/* ══════════════════════════════════════════════════════════════════════
           SECTION MON PROFIL
       ══════════════════════════════════════════════════════════════════════ */}
-      <section className="card space-y-6">
+      <BentoCard className="space-y-6">
 
         {/* Header */}
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 bg-auchu-100 rounded-lg flex items-center justify-center">
-            <User className="w-4 h-4 text-auchu-600" />
+          <div className="w-7 h-7 bg-[#F0F1F3] rounded-lg flex items-center justify-center">
+            <User className="w-4 h-4 text-[#0B0B0F]" />
           </div>
-          <h2 className="font-semibold text-gray-900">Mon profil</h2>
+          <h2 className="font-extrabold text-[#0B0B0F]">Mon profil</h2>
         </div>
 
         {/* Avatar + résumé */}
@@ -561,25 +560,25 @@ export default function SettingsClient({ userId, isOwner, org, profile, billingC
             {profError}
           </p>
         )}
-        <div className="pt-2 border-t border-gray-100">
+        <div className="pt-2 border-t border-[#ECEEF1]">
           <SaveButton section="profile" saving={saving} saved={saved} onClick={saveProfile} />
         </div>
 
-      </section>
+      </BentoCard>
 
       {/* ══════════════════════════════════════════════════════════════════════
           SECTION PROFIL DE FACTURATION (membres sous-traitants)
       ══════════════════════════════════════════════════════════════════════ */}
       {billingConfig && (
-        <section className="card space-y-6">
+        <BentoCard className="space-y-6">
 
           {/* Header */}
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 bg-auchu-100 rounded-lg flex items-center justify-center">
-              <Wallet className="w-4 h-4 text-auchu-600" />
+            <div className="w-7 h-7 bg-[#F0F1F3] rounded-lg flex items-center justify-center">
+              <Wallet className="w-4 h-4 text-[#0B0B0F]" />
             </div>
             <div>
-              <h2 className="font-semibold text-gray-900">Profil de facturation</h2>
+              <h2 className="font-extrabold text-[#0B0B0F]">Profil de facturation</h2>
               <p className="text-xs text-gray-500">Utilisé pour générer tes factures dans "Mes factures"</p>
             </div>
           </div>
@@ -593,7 +592,7 @@ export default function SettingsClient({ userId, isOwner, org, profile, billingC
                 onClick={() => setBillingForm(f => ({ ...f, billing_mode: 'hourly' }))}
                 className={cn(
                   'rounded-xl border-2 p-3 text-left transition-colors',
-                  billingForm.billing_mode === 'hourly' ? 'border-auchu-400 bg-auchu-50' : 'border-gray-200 hover:border-gray-300'
+                  billingForm.billing_mode === 'hourly' ? 'border-[#0B0B0F] bg-[#F0F1F3]' : 'border-[#ECEEF1] hover:border-gray-300'
                 )}
               >
                 <p className="text-sm font-medium text-gray-900">Taux horaire</p>
@@ -604,7 +603,7 @@ export default function SettingsClient({ userId, isOwner, org, profile, billingC
                 onClick={() => setBillingForm(f => ({ ...f, billing_mode: 'fixed' }))}
                 className={cn(
                   'rounded-xl border-2 p-3 text-left transition-colors',
-                  billingForm.billing_mode === 'fixed' ? 'border-auchu-400 bg-auchu-50' : 'border-gray-200 hover:border-gray-300'
+                  billingForm.billing_mode === 'fixed' ? 'border-[#0B0B0F] bg-[#F0F1F3]' : 'border-[#ECEEF1] hover:border-gray-300'
                 )}
               >
                 <p className="text-sm font-medium text-gray-900">Montant fixe</p>
@@ -688,11 +687,11 @@ export default function SettingsClient({ userId, isOwner, org, profile, billingC
               {billingError}
             </p>
           )}
-          <div className="pt-2 border-t border-gray-100">
+          <div className="pt-2 border-t border-[#ECEEF1]">
             <SaveButton section="billing" saving={saving} saved={saved} onClick={saveBilling} />
           </div>
 
-        </section>
+        </BentoCard>
       )}
     </div>
   )
