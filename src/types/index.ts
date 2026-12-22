@@ -200,26 +200,6 @@ export interface ClientDocument {
   url?: string | null
 }
 
-// ─── Projets ─────────────────────────────────────────────────────────────────
-export type ProjectStatus = 'todo' | 'en_cours' | 'review' | 'termine' | 'annule'
-export type ProjectPriority = 'basse' | 'normale' | 'haute' | 'urgente'
-
-export interface Project {
-  id: string
-  client_id: string
-  user_id: string
-  title: string
-  description: string | null
-  status: ProjectStatus
-  priority: ProjectPriority
-  deadline: string | null
-  assigned_to: string | null
-  tags: string[]
-  created_at: string
-  updated_at: string
-  client?: Client
-}
-
 // ─── Contenu ──────────────────────────────────────────────────────────────────
 export type ContentType = 'short_form' | 'long_form'
 export type ContentStatus = 'idee' | 'pret' | 'approuve' | 'refuse' | 'filme' | 'publie'
@@ -228,7 +208,6 @@ export type Platform = 'instagram' | 'facebook' | 'tiktok' | 'linkedin' | 'googl
 export interface ContentPiece {
   id: string
   client_id: string
-  project_id: string | null
   user_id: string
   title: string
   type: ContentType

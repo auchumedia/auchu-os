@@ -1,6 +1,6 @@
 import {
   LayoutDashboard, Users, Settings, UsersRound, ListTodo, Clock,
-  Calendar, FolderKanban, Receipt,
+  Calendar, Receipt,
 } from 'lucide-react'
 import type { OrgRole } from '@/types'
 import type { WorkspaceKind } from '@/lib/workspaces'
@@ -19,19 +19,21 @@ export type NavSection = { key: 'principal' | 'equipe' | 'compte'; label: string
 //                       espace "Moi" (cf. resolveWorkspaceZones,
 //                       src/lib/workspacesServer.ts).
 //   AuchuMedia (agency) : Tableau de bord, Clients, Tâches, Calendrier,
-//                       Projets, Équipe, Temps (owner/director), Factures
+//                       Équipe, Temps (owner/director), Factures
 //                       (director/stratège/monteur — jamais owner, qui ne
 //                       s'auto-facture pas), Paramètres — tout sous
-//                       /dashboard/**, inchangé.
+//                       /dashboard/**, inchangé. Plus de "Projets" (kanban
+//                       d'agence interne retiré — table `projects` toujours
+//                       en place pour le portail client, cf.
+//                       portal_get_projects, migration 057).
 //   Betrics (product)  : Tableau de bord, Tâches, Calendrier, Équipe,
 //                       Paramètres — menu mort pour l'instant (Betrics n'a
 //                       plus d'onglet propre, absorbé par "Moi"), gardé tel
 //                       quel au cas où un espace produit redevienne visible.
 //
-// Connu et accepté tel quel (pages pré-existantes, non corrigées ici) :
-// /dashboard/projets filtre par user_id brut (pas dataOwnerId/espace) et
-// /dashboard/rapports-temps n'a aucun filtre d'espace — les lier au menu
-// AuchuMedia ne change rien à ces limites, juste à leur découvrabilité.
+// Connu et accepté tel quel (page pré-existante, non corrigée ici) :
+// /dashboard/rapports-temps n'a aucun filtre d'espace — le lier au menu
+// AuchuMedia ne change rien à cette limite, juste à sa découvrabilité.
 export function buildNavSections(role: OrgRole, kind: WorkspaceKind = 'agency'): NavSection[] {
   const isOwner    = role === 'owner'
   const isDirector = role === 'director'
@@ -61,11 +63,6 @@ export function buildNavSections(role: OrgRole, kind: WorkspaceKind = 'agency'):
   const equipe: NavItem[] = []
 
   if (!isPersonal) {
-    // Projets : hors de "principal" pour que la barre mobile (≤5 cases)
-    // reste courte — toujours disponible via "Plus"/la sidebar desktop.
-    if (kind === 'agency') {
-      equipe.push({ href: '/dashboard/projets', icon: FolderKanban, label: 'Projets' })
-    }
     equipe.push({ href: '/dashboard/equipe', icon: UsersRound, label: 'Équipe' })
 
     if (kind === 'agency') {
