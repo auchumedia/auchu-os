@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import {
   Plus, X, ChevronRight, ChevronLeft, Loader2, ThumbsUp, ThumbsDown, Trash2,
-  ExternalLink, Link2, Check, GripVertical, Video, Send, MapPin, Users,
+  ExternalLink, Link2, Check, GripVertical, Video, Send, MapPin, Users, FileText,
 } from 'lucide-react'
 import {
   DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent,
@@ -15,6 +15,8 @@ import { cn } from '@/lib/utils'
 import RichTextEditor from '@/components/RichTextEditor'
 import { computeClientDeliverables, contentPieceMonth, monthKeyFromDate, monthKeyFromString, type MonthKey } from '@/lib/deliverables'
 import BentoCard from '@/components/ui/BentoCard'
+import EmptyState from '@/components/ui/EmptyState'
+import PillTabs from '@/components/ui/PillTabs'
 import { PrimaryButton } from '@/components/ui/Button'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -24,6 +26,12 @@ const TYPE_LABELS: Record<string, string> = {
   long_form:  'Long form',
 }
 const TYPES = ['short_form','long_form']
+// Pastilles de type sur les cartes du pipeline — purement visuel, aucun lien
+// avec STATUS_CONFIG / DONE_STATUSES (calcul des livrables).
+const TYPE_PILL: Record<string, string> = {
+  short_form: 'badge-gray',
+  long_form:  'badge-purple',
+}
 
 const PLATFORM_LABELS: Record<string, string> = {
   toutes: 'Toutes les plateformes',
@@ -125,6 +133,17 @@ function filterByMonth(list: ContentPiece[], year: number, month: number): Conte
 
 function monthStartISO(year: number, month: number): string {
   return `${year}-${String(month + 1).padStart(2, '0')}-01`
+}
+
+// Dérivation d'affichage uniquement (pastille "En retard" sur une carte) —
+// ne touche en rien DONE_STATUSES ni computeClientDeliverables, et n'est lue
+// nulle part ailleurs que par SortableRow ci-dessous.
+function isPieceLate(item: ContentPiece): boolean {
+  if (!item.scheduled_at || DONE_STATUSES.includes(item.status)) return false
+  const { year, month, day } = parseISODateParts(item.scheduled_at)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return new Date(year, month, day) < today
 }
 
 // ─── Auto-save hook ───────────────────────────────────────────────────────────
@@ -406,35 +425,21 @@ export default function ProjetsTab({
         </p>
 
         {monthItems.length === 0 ? (
-          <BentoCard className="text-center py-12">
-            <p className="text-gray-400 text-sm">Aucune idée pour ce mois — crée la première</p>
-          </BentoCard>
+          <EmptyState
+            icon={FileText}
+            description="Aucune idée pour ce mois — crée la première"
+          />
         ) : (
           <BentoCard className="p-0 overflow-hidden">
-            <div className="overflow-x-auto">
-              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th className="w-8" />
-                      <th>Titre</th>
-                      <th>Type</th>
-                      <th>Plateforme</th>
-                      <th>Statut</th>
-                      <th>Planifié</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <SortableContext items={monthItems.map(i => i.id)} strategy={verticalListSortingStrategy}>
-                    <tbody>
-                      {monthItems.map(item => (
-                        <SortableRow key={item.id} item={item} onOpen={openItem} onDelete={deleteItem} />
-                      ))}
-                    </tbody>
-                  </SortableContext>
-                </table>
-              </DndContext>
-            </div>
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <SortableContext items={monthItems.map(i => i.id)} strategy={verticalListSortingStrategy}>
+                <div className="divide-y divide-[#ECEEF1]">
+                  {monthItems.map(item => (
+                    <SortableRow key={item.id} item={item} onOpen={openItem} onDelete={deleteItem} />
+                  ))}
+                </div>
+              </SortableContext>
+            </DndContext>
           </BentoCard>
         )}
       </div>
@@ -442,37 +447,19 @@ export default function ProjetsTab({
       {/* ─── Section calendrier ───────────────────────────────────────────── */}
       <div className="space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-2 bg-gray-100 rounded-xl p-1">
-            <button
-              onClick={() => setCalType('tournage')}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all',
-                calType === 'tournage' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-              )}
-            >
-              <Video className="w-3.5 h-3.5" />
-              Tournage
-            </button>
-            <button
-              onClick={() => setCalType('publication')}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all',
-                calType === 'publication' ? 'bg-white shadow-sm' : 'text-gray-500 hover:text-gray-700'
-              )}
-              style={calType === 'publication' ? { color: '#f95640' } : undefined}
-            >
-              <Send className="w-3.5 h-3.5" />
-              Publication
-            </button>
-          </div>
-          <button
-            onClick={() => setShowAddEvent(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-white transition-all"
-            style={{ background: isTournage ? '#3b82f6' : '#f95640' }}
-          >
+          <PillTabs
+            aria-label="Type d'événement du calendrier"
+            active={calType}
+            onChange={key => setCalType(key as 'tournage' | 'publication')}
+            items={[
+              { key: 'tournage', label: <span className="inline-flex items-center gap-1.5"><Video className="w-3.5 h-3.5" /> Tournage</span> },
+              { key: 'publication', label: <span className="inline-flex items-center gap-1.5"><Send className="w-3.5 h-3.5" /> Publication</span> },
+            ]}
+          />
+          <PrimaryButton onClick={() => setShowAddEvent(true)} className="text-sm">
             <Plus className="w-3.5 h-3.5" />
             Ajouter
-          </button>
+          </PrimaryButton>
         </div>
 
         <div className="flex items-center gap-3 text-xs text-gray-500">
@@ -612,54 +599,60 @@ function SortableRow({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id })
   const style = { transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }
   const sc = STATUS_CONFIG[item.status] ?? STATUS_CONFIG.idee
+  const late = isPieceLate(item)
 
   return (
-    <tr
+    <div
       ref={setNodeRef}
       style={style}
-      className="cursor-pointer hover:bg-gray-50/80 transition-colors group"
+      className="flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-[#F7F8FA] transition-colors group"
       onClick={() => onOpen(item)}
     >
-      <td onClick={e => e.stopPropagation()} className="px-2">
-        <button
-          {...attributes}
-          {...listeners}
-          className="cursor-grab active:cursor-grabbing p-1 text-gray-300 hover:text-gray-500 touch-none"
-          title="Glisser pour réordonner"
-        >
-          <GripVertical className="w-4 h-4" />
-        </button>
-      </td>
-      <td className="font-medium text-gray-900 max-w-[200px]">
+      <button
+        {...attributes}
+        {...listeners}
+        onClick={e => e.stopPropagation()}
+        className="cursor-grab active:cursor-grabbing p-1 text-gray-300 hover:text-gray-500 touch-none flex-shrink-0"
+        title="Glisser pour réordonner"
+      >
+        <GripVertical className="w-4 h-4" />
+      </button>
+
+      <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <span className="truncate">{item.title}</span>
+          <span className="font-semibold text-[#0B0B0F] truncate">{item.title}</span>
           {item.reference_links?.length > 0 && (
-            <span title={`${item.reference_links.length} référence(s)`}>
-              <Link2 className="w-3 h-3 text-gray-300 flex-shrink-0" />
+            <span title={`${item.reference_links.length} référence(s)`} className="flex-shrink-0">
+              <Link2 className="w-3 h-3 text-gray-300" />
             </span>
           )}
         </div>
-      </td>
-      <td className="text-xs text-gray-500">{TYPE_LABELS[item.type] ?? item.type}</td>
-      <td>
-        <span className={cn('badge text-xs', PLATFORM_COLORS[item.platform] ?? 'badge-gray')}>
-          {PLATFORM_LABELS[item.platform] ?? item.platform}
-        </span>
-      </td>
-      <td><span className={cn('badge text-xs', sc.cls)}>{sc.label}</span></td>
-      <td className="text-xs text-gray-400">{item.scheduled_at ? formatDateOnly(item.scheduled_at) : '—'}</td>
-      <td onClick={e => e.stopPropagation()}>
-        <div className="flex items-center gap-1">
-          <button
-            onClick={() => onDelete(item.id)}
-            className="p-1.5 rounded-lg text-gray-300 hover:text-red-400 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-          <ChevronRight className="w-3.5 h-3.5 text-gray-300" />
+        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+          <span className={cn('badge text-[11px]', TYPE_PILL[item.type] ?? 'badge-gray')}>
+            {TYPE_LABELS[item.type] ?? item.type}
+          </span>
+          <span className={cn('badge text-[11px]', PLATFORM_COLORS[item.platform] ?? 'badge-gray')}>
+            {PLATFORM_LABELS[item.platform] ?? item.platform}
+          </span>
+          <span className={cn('badge text-[11px]', sc.cls)}>{sc.label}</span>
+          {late && <span className="badge text-[11px] badge-red">En retard</span>}
         </div>
-      </td>
-    </tr>
+      </div>
+
+      <div className="hidden sm:block text-xs text-gray-400 flex-shrink-0">
+        {item.scheduled_at ? formatDateOnly(item.scheduled_at) : '—'}
+      </div>
+
+      <div onClick={e => e.stopPropagation()} className="flex items-center gap-1 flex-shrink-0">
+        <button
+          onClick={() => onDelete(item.id)}
+          className="p-1.5 rounded-lg text-gray-300 hover:text-red-400 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+        <ChevronRight className="w-3.5 h-3.5 text-gray-300" />
+      </div>
+    </div>
   )
 }
 

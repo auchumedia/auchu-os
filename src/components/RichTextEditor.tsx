@@ -78,7 +78,7 @@ function Toolbar({ editor }: { editor: Editor }) {
   ]
 
   return (
-    <div className="flex items-center gap-0.5 px-2 py-1.5 border-b border-gray-100 bg-gray-50/70 flex-wrap sticky top-0 z-10">
+    <div className="flex items-center gap-0.5 px-2 py-2 border-b border-gray-100 bg-[#F0F1F3] flex-wrap sticky top-0 z-10 rounded-t-[inherit]">
       {items.map(({ icon: Icon, label, action, active }) => (
         <button
           key={label}
@@ -87,8 +87,8 @@ function Toolbar({ editor }: { editor: Editor }) {
           onClick={action}
           title={label}
           className={cn(
-            'p-1.5 rounded-md transition-colors',
-            active ? 'bg-auchu-100 text-auchu-700' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800'
+            'p-1.5 rounded-full transition-colors',
+            active ? 'bg-[#0B0B0F] text-white' : 'text-gray-500 hover:bg-white hover:text-[#0B0B0F]'
           )}
         >
           <Icon className="w-3.5 h-3.5" />
