@@ -14,6 +14,8 @@ import { ContentPiece, ContentStatus, CalendarEvent, ReferenceLink } from '@/typ
 import { cn } from '@/lib/utils'
 import RichTextEditor from '@/components/RichTextEditor'
 import { computeClientDeliverables, contentPieceMonth, monthKeyFromDate, monthKeyFromString, type MonthKey } from '@/lib/deliverables'
+import BentoCard from '@/components/ui/BentoCard'
+import { PrimaryButton } from '@/components/ui/Button'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -332,56 +334,58 @@ export default function ProjetsTab({
     : { background: '#fff1f0', color: '#f95640' }
 
   return (
-    <div className="relative space-y-8">
+    <div className="relative space-y-6 font-manrope">
 
       {/* ─── Sélecteur de mois + compteur de livrables ───────────────────── */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button onClick={() => setViewDate(new Date(year, month - 1, 1))} className="btn-secondary py-1.5 px-2.5 text-sm">
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <select
-              value={month}
-              onChange={e => setViewDate(new Date(year, Number(e.target.value), 1))}
-              className="select text-sm w-auto"
-            >
-              {MONTHS_FR.map((m, i) => <option key={m} value={i}>{m}</option>)}
-            </select>
-            <select
-              value={year}
-              onChange={e => setViewDate(new Date(Number(e.target.value), month, 1))}
-              className="select text-sm w-auto"
-            >
-              {Array.from({ length: 6 }, (_, i) => now.getFullYear() - 2 + i).map(y => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
-            <button onClick={() => setViewDate(new Date(year, month + 1, 1))} className="btn-secondary py-1.5 px-2.5 text-sm">
-              <ChevronRight className="w-4 h-4" />
-            </button>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <div className="flex items-center gap-0.5 bg-white rounded-full px-1 py-1">
+              <button onClick={() => setViewDate(new Date(year, month - 1, 1))} aria-label="Mois précédent" className="p-1.5 rounded-full text-gray-500 hover:text-[#0B0B0F] hover:bg-gray-100 transition-colors">
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <select
+                value={month}
+                onChange={e => setViewDate(new Date(year, Number(e.target.value), 1))}
+                className="bg-transparent text-sm font-bold text-[#0B0B0F] border-0 focus:outline-none focus:ring-0"
+              >
+                {MONTHS_FR.map((m, i) => <option key={m} value={i}>{m}</option>)}
+              </select>
+              <select
+                value={year}
+                onChange={e => setViewDate(new Date(Number(e.target.value), month, 1))}
+                className="bg-transparent text-sm font-bold text-[#0B0B0F] border-0 focus:outline-none focus:ring-0"
+              >
+                {Array.from({ length: 6 }, (_, i) => now.getFullYear() - 2 + i).map(y => (
+                  <option key={y} value={y}>{y}</option>
+                ))}
+              </select>
+              <button onClick={() => setViewDate(new Date(year, month + 1, 1))} aria-label="Mois suivant" className="p-1.5 rounded-full text-gray-500 hover:text-[#0B0B0F] hover:bg-gray-100 transition-colors">
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
             {!isThisMonth && (
               <button onClick={() => setViewDate(new Date(now.getFullYear(), now.getMonth(), 1))} className="btn-secondary py-1.5 px-3 text-sm">
                 Aujourd'hui
               </button>
             )}
           </div>
-          <button onClick={() => setShowAdd(true)} className="btn-primary text-sm gap-1.5">
+          <PrimaryButton onClick={() => setShowAdd(true)} className="text-sm">
             <Plus className="w-3.5 h-3.5" />
             Ajouter un contenu
-          </button>
+          </PrimaryButton>
         </div>
 
         {deliverablesTotal > 0 && (
-          <div className="card">
+          <BentoCard>
             <div className="flex items-baseline justify-between mb-2">
-              <p className="text-sm font-medium text-gray-700">
+              <p className="text-sm font-bold text-[#0B0B0F]">
                 {deliverablesResult.totalDelivered}/{deliverablesResult.totalDue} livré{deliverablesResult.totalDue !== 1 ? 's' : ''}
               </p>
               <span className="text-xs text-gray-400">{pct}%</span>
             </div>
-            <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-              <div className="h-full rounded-full bg-auchu-500 transition-all" style={{ width: `${pct}%` }} />
+            <div className="h-2 rounded-full bg-[#ECEEF1] overflow-hidden">
+              <div className="h-full rounded-full bg-[#0B0B0F] transition-all" style={{ width: `${pct}%` }} />
             </div>
             <p className="text-xs text-gray-400 mt-2">
               {remaining === 0
@@ -391,7 +395,7 @@ export default function ProjetsTab({
                 <span className="text-red-600 font-medium"> · {deliverablesResult.totalLate} en retard</span>
               )}
             </p>
-          </div>
+          </BentoCard>
         )}
       </div>
 
@@ -402,11 +406,11 @@ export default function ProjetsTab({
         </p>
 
         {monthItems.length === 0 ? (
-          <div className="card text-center py-12">
+          <BentoCard className="text-center py-12">
             <p className="text-gray-400 text-sm">Aucune idée pour ce mois — crée la première</p>
-          </div>
+          </BentoCard>
         ) : (
-          <div className="card p-0 overflow-hidden">
+          <BentoCard className="p-0 overflow-hidden">
             <div className="overflow-x-auto">
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                 <table className="table">
@@ -431,7 +435,7 @@ export default function ProjetsTab({
                 </table>
               </DndContext>
             </div>
-          </div>
+          </BentoCard>
         )}
       </div>
 
@@ -492,15 +496,15 @@ export default function ProjetsTab({
           )}
         </div>
 
-        <div className="card p-0 overflow-hidden">
-          <div className="grid grid-cols-7 border-b border-gray-100">
+        <BentoCard className="p-0 overflow-hidden">
+          <div className="grid grid-cols-7 border-b border-[#ECEEF1]">
             {DAYS_FR.map(d => (
               <div key={d} className="py-2 text-center text-xs font-medium text-gray-400 uppercase tracking-wide">
                 {d}
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-7 divide-x divide-y divide-gray-100">
+          <div className="grid grid-cols-7 divide-x divide-y divide-[#ECEEF1]">
             {cells.map((day, i) => {
               if (!day) return <div key={i} className="min-h-[100px] bg-gray-50/40" />
               const dayEvents  = eventsByDay[day]  ?? []
@@ -544,7 +548,7 @@ export default function ProjetsTab({
               )
             })}
           </div>
-        </div>
+        </BentoCard>
       </div>
 
       {/* Vue plein écran du concept */}
