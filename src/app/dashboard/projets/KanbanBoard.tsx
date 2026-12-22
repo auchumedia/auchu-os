@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Calendar, Trash2, Loader2, FolderKanban } from 'lucide-react'
+import { Plus, Calendar, Trash2, Loader2, FolderKanban, ArrowLeftRight } from 'lucide-react'
 import { Client, ProjectStatus, ProjectPriority } from '@/types'
 import { cn, formatDate } from '@/lib/utils'
 import PageHeader from '@/components/ui/PageHeader'
@@ -155,12 +155,10 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
     }
   }
 
-  const handleDrop = async (e: React.DragEvent, newStatus: ProjectStatus) => {
-    e.preventDefault()
-    const projectId = e.dataTransfer.getData('projectId')
-    setDraggingId(null)
-    setDragOverColumn(null)
-
+  // Partagée par le glisser-déposer (desktop, handleDrop) et le sélecteur
+  // tactile "Déplacer vers…" du ProjectCard (mobile — l'API HTML5 Drag and
+  // Drop n'a aucun équivalent au doigt).
+  const updateProjectStatus = async (projectId: string, newStatus: ProjectStatus) => {
     const project = projects.find(p => p.id === projectId)
     if (!project || project.status === newStatus) return
 
@@ -181,6 +179,14 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
         prev.map(p => p.id === projectId ? { ...p, status: project.status } : p)
       )
     }
+  }
+
+  const handleDrop = async (e: React.DragEvent, newStatus: ProjectStatus) => {
+    e.preventDefault()
+    const projectId = e.dataTransfer.getData('projectId')
+    setDraggingId(null)
+    setDragOverColumn(null)
+    await updateProjectStatus(projectId, newStatus)
   }
 
   // ─── Create ────────────────────────────────────────────────────────────────
@@ -311,6 +317,7 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
                         onDragStart={handleDragStart}
                         onDragEnd={handleDragEnd}
                         onDelete={handleDelete}
+                        onMoveTo={updateProjectStatus}
                       />
                     ))
                   )}
@@ -461,6 +468,7 @@ function ProjectCard({
   onDragStart,
   onDragEnd,
   onDelete,
+  onMoveTo,
 }: {
   project: ProjectRow
   isDragging: boolean
@@ -468,6 +476,7 @@ function ProjectCard({
   onDragStart: (e: React.DragEvent, id: string) => void
   onDragEnd: () => void
   onDelete: (id: string) => void
+  onMoveTo: (id: string, status: ProjectStatus) => void
 }) {
   const priority = PRIORITIES.find(p => p.value === project.priority)
   const isOverdue =
@@ -488,19 +497,36 @@ function ProjectCard({
         isDeleting && 'opacity-40 pointer-events-none'
       )}
     >
-      {/* Delete button */}
-      <button
-        onClick={e => { e.stopPropagation(); onDelete(project.id) }}
-        className={cn(
-          'absolute top-2 right-2 p-1 rounded-full opacity-0 group-hover:opacity-100',
-          'text-gray-300 hover:text-red-400 hover:bg-red-50 transition-all'
-        )}
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      {/* Actions */}
+      <div className="absolute top-2 right-2 flex items-center gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
+        {/* Équivalent tactile du glisser-déposer (inutilisable au doigt,
+            API HTML5 Drag and Drop) — appelle exactement la même fonction
+            (updateProjectStatus) que le drop sur une colonne. */}
+        <div className="relative" onClick={e => e.stopPropagation()}>
+          <select
+            aria-label="Déplacer vers une autre colonne"
+            value={project.status}
+            onChange={e => onMoveTo(project.id, e.target.value as ProjectStatus)}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          >
+            {COLUMNS.map(col => (
+              <option key={col.id} value={col.id}>{col.label}</option>
+            ))}
+          </select>
+          <span className="flex items-center justify-center p-1 rounded-full text-gray-300 pointer-events-none">
+            <ArrowLeftRight className="w-3.5 h-3.5" />
+          </span>
+        </div>
+        <button
+          onClick={e => { e.stopPropagation(); onDelete(project.id) }}
+          className="p-1 rounded-full text-gray-300 hover:text-red-400 hover:bg-red-50 transition-colors"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       {/* Title */}
-      <p className="text-sm font-semibold text-[#0B0B0F] leading-snug pr-6">{project.title}</p>
+      <p className="text-sm font-semibold text-[#0B0B0F] leading-snug pr-14 md:pr-6">{project.title}</p>
 
       {/* Client */}
       {project.client && (

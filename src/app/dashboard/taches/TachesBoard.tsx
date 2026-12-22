@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Plus, Calendar, Trash2, Loader2, ListTodo, ArrowRight, Pencil, CheckCheck,
+  Plus, Calendar, Trash2, Loader2, ListTodo, ArrowRight, ArrowLeftRight, Pencil, CheckCheck,
   Play, Pause, Square, Clock, History,
 } from 'lucide-react'
 import type { Task, TaskPriority, TaskStatus, TimeEntry } from '@/types'
@@ -820,8 +820,28 @@ function TaskCard({
         isDeleting && 'opacity-40 pointer-events-none'
       )}
     >
-      {(canEdit || canDelete) && (
-        <div className="absolute top-2 right-2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
+      {(canEdit || canDelete || canChangeStatus) && (
+        <div className="absolute top-2 right-2 flex items-center gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all">
+          {canChangeStatus && (
+            // Équivalent tactile du glisser-déposer (inutilisable au doigt,
+            // API HTML5 Drag and Drop) — appelle exactement la même fonction
+            // `onAdvance` (→ updateStatus) que le drop sur une colonne.
+            <div className="relative" onClick={e => e.stopPropagation()}>
+              <select
+                aria-label="Déplacer vers une autre colonne"
+                value={task.status}
+                onChange={e => onAdvance(task.id, e.target.value as TaskStatus)}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              >
+                {COLUMNS.map(col => (
+                  <option key={col.id} value={col.id}>{TASK_STATUS_LABELS[col.id]}</option>
+                ))}
+              </select>
+              <span className="flex items-center justify-center p-1 rounded-full text-gray-300 pointer-events-none">
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+              </span>
+            </div>
+          )}
           {canEdit && (
             <button onClick={e => { e.stopPropagation(); onEdit(task) }} className="p-1 rounded-full text-gray-300 hover:text-gray-600 hover:bg-[#F0F1F3]">
               <Pencil className="w-3.5 h-3.5" />
@@ -835,7 +855,7 @@ function TaskCard({
         </div>
       )}
 
-      <p className="text-sm font-semibold text-[#0B0B0F] leading-snug pr-10">{task.title}</p>
+      <p className="text-sm font-semibold text-[#0B0B0F] leading-snug pr-16 md:pr-10">{task.title}</p>
 
       {(task.client?.name || assigneeName) && (
         <p className="text-xs text-gray-400 mt-0.5 truncate">
