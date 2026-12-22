@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json()
-  const { title, description, assigned_to, client_id, priority, deadline } = body
+  const { title, description, assigned_to, client_id, priority, deadline, workspace_id: requestedWorkspaceId } = body
 
   if (!title?.trim()) {
     return NextResponse.json({ error: 'Le titre est requis' }, { status: 400 })
@@ -45,6 +45,18 @@ export async function POST(req: Request) {
 
   const supabase = await createClient()
   const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
+
+  // Choix explicite d'espace (page /dashboard/mes-taches, owner uniquement —
+  // seul le owner a plusieurs espaces, cf. src/lib/workspaces.ts) — sinon
+  // replie sur l'espace actif (cookie), comportement inchangé.
+  let workspaceField = workspaceWriteField(workspaceCtx)
+  if (requestedWorkspaceId && ctx.isOwner && workspaceCtx.ready) {
+    const target = workspaceCtx.workspaces.find(w => w.id === requestedWorkspaceId)
+    if (!target) {
+      return NextResponse.json({ error: 'Espace introuvable' }, { status: 400 })
+    }
+    workspaceField = { workspace_id: target.id }
+  }
 
   // ── Validation de la cible d'assignation selon le rôle ────────────────────
   // owner/director : n'importe quel membre actif de l'org (ou eux-mêmes).
@@ -76,7 +88,7 @@ export async function POST(req: Request) {
       client_id:    client_id || null,
       priority:     priority || 'normale',
       deadline:     deadline || null,
-      ...workspaceWriteField(workspaceCtx),
+      ...workspaceField,
     })
     .select(TASK_SELECT)
     .single()

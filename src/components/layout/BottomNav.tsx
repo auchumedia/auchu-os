@@ -8,16 +8,17 @@ import { MoreHorizontal, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { buildNavSections, WORKSPACE_DEPENDENT_HREFS } from '@/lib/nav'
 import type { OrgRole } from '@/types'
+import type { WorkspaceKind } from '@/lib/workspaces'
 import CloseButton from '@/components/ui/CloseButton'
 
 interface Props {
   role?: OrgRole
-  isAgencyWorkspace?: boolean
+  workspaceKind?: WorkspaceKind
 }
 
 // Bar visible : section "Principal". Le reste (Équipe, Compte),
 // dans le même ordre, va dans le menu "Plus".
-export default function BottomNav({ role = 'owner', isAgencyWorkspace = true }: Props) {
+export default function BottomNav({ role = 'owner', workspaceKind = 'agency' }: Props) {
   const pathname = usePathname()
   const router   = useRouter()
   const [open, setOpen] = useState(false)
@@ -28,7 +29,7 @@ export default function BottomNav({ role = 'owner', isAgencyWorkspace = true }: 
     router.push('/auth/login')
   }
 
-  const sections  = buildNavSections(role, isAgencyWorkspace)
+  const sections  = buildNavSections(role, workspaceKind)
   const barItems  = sections.find(s => s.key === 'principal')?.items ?? []
   const menuItems = sections.filter(s => s.key !== 'principal').flatMap(s => s.items)
 

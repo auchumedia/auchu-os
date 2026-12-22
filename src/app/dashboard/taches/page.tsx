@@ -54,6 +54,13 @@ export default async function TachesPage() {
   if (!ctx.isOwner && !ctx.isDirector) {
     // stratege/monteur : uniquement leurs tâches assignées
     tasksQuery = tasksQuery.eq('assigned_to', ctx.userId)
+  } else if (ctx.isOwner) {
+    // Le owner gère désormais ses propres tâches assignées depuis
+    // /dashboard/mes-taches (cross-espaces) — cette page "équipe" ne lui
+    // montre donc que les tâches des AUTRES membres + les non-assignées.
+    // Le director garde le comportement inchangé (voit tout, y compris les
+    // tâches qui lui sont assignées).
+    tasksQuery = tasksQuery.or(`assigned_to.neq.${ctx.userId},assigned_to.is.null`)
   }
   if (workspaceCtx.ready) tasksQuery = tasksQuery.or(workspaceOrFilter(workspaceCtx.current))
   const { data: tasks } = await tasksQuery.order('deadline', { ascending: true, nullsFirst: false })

@@ -20,6 +20,7 @@ import ModalShell from '@/components/ui/ModalShell'
 
 interface MemberOption { id: string; name: string }
 interface ClientOption { id: string; name: string }
+export interface WorkspaceOption { id: string; name: string; kind: string; logo_url: string | null }
 
 type HistoryEntry = Pick<TimeEntry, 'id' | 'task_id' | 'user_id' | 'started_at' | 'ended_at' | 'duration_seconds' | 'entry_type' | 'note'>
 
@@ -33,6 +34,17 @@ interface TachesBoardProps {
   members: MemberOption[]
   clients: ClientOption[]
   initialTimeTotals: Record<string, number>
+  // ── Optionnel, utilisé uniquement par /dashboard/mes-taches (cross-espaces)
+  // — jamais passé par /dashboard/taches, qui garde donc exactement son
+  // comportement actuel (titre "Tâches"/"Mes tâches" et regroupement par
+  // membre dérivés de `view` comme avant).
+  pageTitle?: string
+  groupByMember?: boolean
+  // Présent = affiche une pastille d'espace par carte + un sélecteur
+  // d'espace (défaut = celui dont l'id est `defaultWorkspaceId`) dans la
+  // modale de création, dont la valeur est envoyée en `workspace_id` au POST.
+  workspaces?: WorkspaceOption[]
+  defaultWorkspaceId?: string
 }
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -73,16 +85,20 @@ type FormState = {
   priority: TaskPriority
   status: TaskStatus
   deadline: string
+  workspace_id: string
 }
 
 const EMPTY_FORM: FormState = {
   title: '', description: '', assigned_to: '', client_id: '',
-  priority: 'normale', status: 'a_faire', deadline: '',
+  priority: 'normale', status: 'a_faire', deadline: '', workspace_id: '',
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function TachesBoard({ view, currentUserId, canCreate, initialTasks, members, clients, initialTimeTotals }: TachesBoardProps) {
+export default function TachesBoard({
+  view, currentUserId, canCreate, initialTasks, members, clients, initialTimeTotals,
+  pageTitle, groupByMember: groupByMemberProp, workspaces, defaultWorkspaceId,
+}: TachesBoardProps) {
   const [tasks, setTasks]       = useState<Task[]>(initialTasks)
   const [draggingId, setDraggingId]         = useState<string | null>(null)
   const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null)
@@ -198,10 +214,17 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
 
   const memberName = useMemo(() => new Map(members.map(m => [m.id, m.name])), [members])
+  // Pastille d'espace (mes-taches uniquement) — workspace_id NULL = AuchuMedia
+  // par convention (tâches créées avant les espaces), cf. workspaceOrFilter().
+  const workspaceById = useMemo(
+    () => workspaces ? new Map(workspaces.map(w => [w.id, w])) : null,
+    [workspaces]
+  )
+  const agencyWorkspace = useMemo(() => workspaces?.find(w => w.kind === 'agency'), [workspaces])
 
   const openCreateModal = (defaultStatus: TaskStatus = 'a_faire') => {
     setEditingTask(null)
-    setForm({ ...EMPTY_FORM, status: defaultStatus })
+    setForm({ ...EMPTY_FORM, status: defaultStatus, workspace_id: defaultWorkspaceId ?? '' })
     setFormError(null)
     setIsModalOpen(true)
   }
@@ -216,6 +239,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
       priority: task.priority,
       status: task.status,
       deadline: task.deadline ?? '',
+      workspace_id: task.workspace_id ?? '',
     })
     setFormError(null)
     setIsModalOpen(true)
@@ -287,6 +311,9 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
       priority: form.priority,
       status: form.status,
       deadline: form.deadline || null,
+      // Choix d'espace (mes-taches uniquement) — jamais envoyé en édition,
+      // une tâche ne change pas d'espace depuis ce formulaire.
+      ...(!editingTask && workspaces ? { workspace_id: form.workspace_id || null } : {}),
     }
 
     const res = editingTask
@@ -326,7 +353,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
 
   const totalActive = tasks.filter(t => t.status !== 'termine' && t.status !== 'approuve').length
   const showMemberFilter = view !== 'perso' && members.length > 0
-  const groupByMember = view === 'org'
+  const groupByMember = groupByMemberProp ?? (view === 'org')
 
   // Édition complète (titre/description/priorité/deadline/assigné à) :
   // réservée au créateur (assigned_by) ou owner/director (cf. migration 035).
@@ -345,7 +372,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
     return isOwnerOrDirector || task.assigned_by === currentUserId
   }
 
-  const title = view === 'org' ? 'Tâches' : 'Mes tâches'
+  const title = pageTitle ?? (view === 'org' ? 'Tâches' : 'Mes tâches')
 
   return (
     <>
@@ -462,6 +489,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                                 key={task.id}
                                 task={task}
                                 assigneeName={task.assigned_to ? memberName.get(task.assigned_to) : undefined}
+                                workspace={workspaceById ? (workspaceById.get(task.workspace_id ?? '') ?? agencyWorkspace) : undefined}
                                 canEdit={canEditTask(task)}
                                 canDelete={canDeleteTask(task)}
                                 canChangeStatus={canChangeStatusTask(task)}
@@ -533,6 +561,19 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                   autoFocus
                 />
               </div>
+
+              {workspaces && !editingTask && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Espace</label>
+                  <select
+                    value={form.workspace_id}
+                    onChange={e => setForm(f => ({ ...f, workspace_id: e.target.value }))}
+                    className="select"
+                  >
+                    {workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                  </select>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -771,13 +812,14 @@ function groupTasksByMember(tasks: Task[], memberName: Map<string, string>) {
 // ─── Task Card ────────────────────────────────────────────────────────────────
 
 function TaskCard({
-  task, assigneeName, canEdit, canDelete, canChangeStatus, canApprove, isDragging, isDeleting,
+  task, assigneeName, workspace, canEdit, canDelete, canChangeStatus, canApprove, isDragging, isDeleting,
   isTimerActive, isTimerPaused, totalSeconds, timerBusy,
   onDragStart, onDragEnd, onDelete, onEdit, onAdvance, onApprove,
   onStartTimer, onPauseTimer, onResumeTimer, onStopTimer, onOpenHistory, onOpenAddTime,
 }: {
   task: Task
   assigneeName?: string
+  workspace?: WorkspaceOption
   canEdit: boolean
   canDelete: boolean
   canChangeStatus: boolean
@@ -864,6 +906,9 @@ function TaskCard({
       )}
 
       <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
+        {workspace && (
+          <span className="badge text-[11px] badge-gray">{workspace.name}</span>
+        )}
         {priority && task.priority !== 'normale' && (
           <span className={cn('badge text-[11px]', priority.chipClass)}>
             {PRIORITY_LABELS[task.priority]}

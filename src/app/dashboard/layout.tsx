@@ -2,7 +2,6 @@ import { Manrope } from 'next/font/google'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getOrgContext } from '@/lib/org'
-import { isAgencyWorkspace } from '@/lib/workspaces'
 import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import Sidebar from '@/components/layout/Sidebar'
 import Header from '@/components/layout/Header'
@@ -90,7 +89,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             agencyName={ctx?.org?.name || user.user_metadata?.agency_name || 'Mon agence'}
             userName={ctx?.userName || user.email || ''}
             role={ctx?.role || 'owner'}
-            isAgencyWorkspace={isAgencyWorkspace(workspaceCtx.current)}
+            workspaceKind={workspaceCtx.current.kind}
           />
           <main className="flex-1 min-w-0 flex flex-col gap-6">
             <Header
@@ -108,7 +107,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </div>
           </main>
         </div>
-        <BottomNav role={ctx?.role || 'owner'} isAgencyWorkspace={isAgencyWorkspace(workspaceCtx.current)} />
+        <BottomNav role={ctx?.role || 'owner'} workspaceKind={workspaceCtx.current.kind} />
       </div>
     </TimerProvider>
   )

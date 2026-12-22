@@ -287,6 +287,9 @@ export interface Task {
   approved_at: string | null
   created_at: string
   updated_at: string
+  // Espace de travail (migration 060) — null = AuchuMedia par convention
+  // (tâches créées avant l'introduction des espaces), cf. workspaceOrFilter().
+  workspace_id?: string | null
   client?: Pick<Client, 'id' | 'name' | 'company'> | null
 }
 

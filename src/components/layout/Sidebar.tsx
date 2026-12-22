@@ -8,14 +8,15 @@ import { LogOut } from 'lucide-react'
 import { buildNavSections, WORKSPACE_DEPENDENT_HREFS } from '@/lib/nav'
 import { roleLabel } from '@/lib/roles'
 import type { OrgRole } from '@/types'
+import type { WorkspaceKind } from '@/lib/workspaces'
 
 export default function Sidebar({
-  agencyName, userName, role = 'owner', isAgencyWorkspace = true,
+  agencyName, userName, role = 'owner', workspaceKind = 'agency',
 }: {
   agencyName?: string
   userName?: string
   role?: OrgRole
-  isAgencyWorkspace?: boolean
+  workspaceKind?: WorkspaceKind
 }) {
   const pathname = usePathname()
   const router   = useRouter()
@@ -26,7 +27,7 @@ export default function Sidebar({
     router.push('/auth/login')
   }
 
-  const navSections = buildNavSections(role, isAgencyWorkspace).filter(s => s.items.length > 0)
+  const navSections = buildNavSections(role, workspaceKind).filter(s => s.items.length > 0)
   const allItems = navSections.flatMap(s => s.items)
   const badge = roleLabel(role)
 
