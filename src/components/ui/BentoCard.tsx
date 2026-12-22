@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils'
 // contenu (titres de section, listes, formulaires) reste à la charge de
 // l'appelant.
 export default function BentoCard({
-  children, className, variant = 'white', span2 = false, as: As = 'article',
-}: {
+  children, className, variant = 'white', span2 = false, as: As = 'article', ...rest
+}: React.HTMLAttributes<HTMLElement> & {
   children?: React.ReactNode
   className?: string
   variant?: 'white' | 'black'
@@ -23,6 +23,7 @@ export default function BentoCard({
         span2 && 'md:col-span-2',
         className
       )}
+      {...rest}
     >
       {children}
     </As>

@@ -8,6 +8,11 @@ import {
 import type { Task, TaskPriority, TaskStatus, TimeEntry } from '@/types'
 import { cn, formatDate, formatDuration, formatDurationWithSeconds, PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/lib/utils'
 import { useTimer } from '@/lib/timer/TimerContext'
+import PageHeader from '@/components/ui/PageHeader'
+import BentoCard from '@/components/ui/BentoCard'
+import EmptyState from '@/components/ui/EmptyState'
+import PillTabs from '@/components/ui/PillTabs'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,17 +35,17 @@ interface TachesBoardProps {
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
-const COLUMNS: { id: TaskStatus; dotColor: string; bg: string; border: string; ringColor: string }[] = [
-  { id: 'a_faire',  dotColor: 'bg-gray-400',  bg: 'bg-gray-50',      border: 'border-gray-200',  ringColor: 'ring-gray-300'  },
-  { id: 'en_cours', dotColor: 'bg-blue-500',  bg: 'bg-blue-50/40',   border: 'border-blue-200',  ringColor: 'ring-blue-300'  },
-  { id: 'termine',  dotColor: 'bg-green-500', bg: 'bg-green-50/40',  border: 'border-green-200', ringColor: 'ring-green-300' },
+const COLUMNS: { id: TaskStatus; dotColor: string; ringColor: string }[] = [
+  { id: 'a_faire',  dotColor: 'bg-gray-400',  ringColor: 'ring-gray-300'  },
+  { id: 'en_cours', dotColor: 'bg-blue-500',  ringColor: 'ring-blue-300'  },
+  { id: 'termine',  dotColor: 'bg-green-500', ringColor: 'ring-green-300' },
 ]
 
 const PRIORITIES: { value: TaskPriority; chipClass: string }[] = [
-  { value: 'basse',   chipClass: 'bg-gray-100  text-gray-500' },
-  { value: 'normale', chipClass: 'bg-blue-50   text-blue-600' },
-  { value: 'haute',   chipClass: 'bg-amber-50  text-amber-600' },
-  { value: 'urgente', chipClass: 'bg-red-50    text-red-600' },
+  { value: 'basse',   chipClass: 'badge-gray'  },
+  { value: 'normale', chipClass: 'badge-blue'  },
+  { value: 'haute',   chipClass: 'badge-amber' },
+  { value: 'urgente', chipClass: 'badge-red'   },
 ]
 
 // 'approuve' n'avance jamais via ce bouton générique — c'est une action
@@ -344,31 +349,31 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
     <>
       {/* Bannière chrono actif : globale, rendue par le layout (ActiveTimerBanner) */}
 
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="page-title">{title}</h1>
-          <p className="page-subtitle">
-            {tasks.length === 0
-              ? 'Aucune tâche pour l\'instant'
-              : `${totalActive} active${totalActive !== 1 ? 's' : ''} · ${tasks.length} au total`}
-          </p>
-        </div>
-        {canCreate && (
-          <button onClick={() => openCreateModal('a_faire')} className="btn-primary">
+      <PageHeader
+        title={view === 'org' ? <><b>Tâches</b></> : <>Mes <b>tâches</b></>}
+        subtitle={tasks.length === 0
+          ? 'Aucune tâche pour l\'instant'
+          : `${totalActive} active${totalActive !== 1 ? 's' : ''} · ${tasks.length} au total`}
+        actions={canCreate && (
+          <PrimaryButton onClick={() => openCreateModal('a_faire')}>
             <Plus className="w-4 h-4" />
             Nouvelle tâche
-          </button>
+          </PrimaryButton>
         )}
-      </div>
+      />
 
       {/* Filtres */}
       {(tasks.length > 0) && (
         <div className="flex items-center gap-2 flex-wrap">
-          <select value={priorityFilter} onChange={e => setPriorityFilter(e.target.value as any)} className="select w-auto text-sm">
-            <option value="all">Toutes priorités</option>
-            {PRIORITIES.map(p => <option key={p.value} value={p.value}>{PRIORITY_LABELS[p.value]}</option>)}
-          </select>
+          <PillTabs
+            aria-label="Filtrer par priorité"
+            active={priorityFilter}
+            onChange={key => setPriorityFilter(key as any)}
+            items={[
+              { key: 'all', label: 'Toutes priorités' },
+              ...PRIORITIES.map(p => ({ key: p.value, label: PRIORITY_LABELS[p.value] })),
+            ]}
+          />
           {showMemberFilter && (
             <select value={memberFilter} onChange={e => setMemberFilter(e.target.value)} className="select w-auto text-sm">
               <option value="all">Tous les membres</option>
@@ -380,21 +385,19 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
 
       {/* Kanban */}
       {tasks.length === 0 ? (
-        <div className="card text-center py-20">
-          <ListTodo className="w-10 h-10 text-gray-200 mx-auto mb-3" />
-          <h3 className="text-sm font-medium text-gray-700 mb-1">Aucune tâche encore</h3>
-          <p className="text-xs text-gray-400 mb-4">
-            {canCreate ? 'Crée la première tâche pour commencer' : 'Aucune tâche ne t\'est assignée pour l\'instant'}
-          </p>
-          {canCreate && (
-            <button onClick={() => openCreateModal('a_faire')} className="btn-primary inline-flex">
+        <EmptyState
+          icon={ListTodo}
+          title="Aucune tâche encore"
+          description={canCreate ? 'Crée la première tâche pour commencer' : 'Aucune tâche ne t\'est assignée pour l\'instant'}
+          action={canCreate && (
+            <PrimaryButton onClick={() => openCreateModal('a_faire')}>
               <Plus className="w-4 h-4" />
               Créer une tâche
-            </button>
+            </PrimaryButton>
           )}
-        </div>
+        />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3" style={{ minHeight: 540 }}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4" style={{ minHeight: 540 }}>
           {COLUMNS.map(col => {
             // Une tâche 'approuve' reste dans la colonne "Terminé" — pas de
             // 4e colonne (cf. migration 036).
@@ -408,29 +411,25 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
               : [{ key: '__all__', label: null, tasks: colTasks }]
 
             return (
-              <div
+              <BentoCard
                 key={col.id}
-                className={cn(
-                  'flex flex-col rounded-xl border transition-all duration-150',
-                  col.bg, col.border,
-                  isOver && `ring-2 ${col.ringColor} ring-offset-1`
-                )}
+                className={cn('flex flex-col p-0 overflow-hidden transition-all duration-150', isOver && `ring-2 ${col.ringColor} ring-offset-1`)}
                 onDragOver={e => handleDragOver(e, col.id)}
                 onDragLeave={handleDragLeave}
                 onDrop={e => handleDrop(e, col.id)}
               >
-                <div className={cn('flex items-center justify-between px-3 py-2.5 border-b', col.border)}>
+                <div className="flex items-center justify-between px-3 py-2.5 border-b border-[#ECEEF1]">
                   <div className="flex items-center gap-2">
                     <span className={cn('w-2 h-2 rounded-full flex-shrink-0', col.dotColor)} />
-                    <span className="text-xs font-semibold tracking-wide text-gray-700">{TASK_STATUS_LABELS[col.id]}</span>
-                    <span className="text-xs text-gray-400 bg-white border border-gray-100 rounded-full px-1.5 leading-5 font-medium">
+                    <span className="text-xs font-bold tracking-wide text-[#0B0B0F]">{TASK_STATUS_LABELS[col.id]}</span>
+                    <span className="text-xs text-gray-400 bg-[#F0F1F3] rounded-full px-1.5 leading-5 font-medium">
                       {colTasks.length}
                     </span>
                   </div>
                   {canCreate && (
                     <button
                       onClick={() => openCreateModal(col.id)}
-                      className="w-6 h-6 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-600 hover:bg-white/80 transition-colors"
+                      className="w-6 h-6 flex items-center justify-center rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors"
                       title={`Ajouter dans ${TASK_STATUS_LABELS[col.id]}`}
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -491,7 +490,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                     ))
                   )}
                 </div>
-              </div>
+              </BentoCard>
             )
           })}
         </div>
@@ -501,12 +500,12 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h2 className="text-base font-semibold text-gray-900">
+          <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#ECEEF1]">
+              <h2 className="text-base font-extrabold text-[#0B0B0F]">
                 {editingTask ? 'Modifier la tâche' : 'Nouvelle tâche'}
               </h2>
-              <button onClick={() => setIsModalOpen(false)} className="text-gray-400 hover:text-gray-700 transition-colors">
+              <button onClick={() => setIsModalOpen(false)} className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-700 transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -602,17 +601,13 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
               </div>
 
               <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="btn-secondary">
+                <SecondaryButton type="button" onClick={() => setIsModalOpen(false)}>
                   Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving || !form.title.trim()}
-                  className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                >
+                </SecondaryButton>
+                <PrimaryButton type="submit" disabled={saving || !form.title.trim()}>
                   {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                   {editingTask ? 'Sauvegarder' : 'Créer la tâche'}
-                </button>
+                </PrimaryButton>
               </div>
             </form>
           </div>
@@ -623,13 +618,13 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
       {historyTaskId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setHistoryTaskId(null)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden max-h-[80vh] flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
+          <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-md overflow-hidden max-h-[80vh] flex flex-col">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1] flex-shrink-0">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold text-gray-900">Historique</h2>
+                <h2 className="text-base font-extrabold text-[#0B0B0F]">Historique</h2>
                 <p className="text-xs text-gray-400 truncate">{tasks.find(t => t.id === historyTaskId)?.title}</p>
               </div>
-              <button onClick={() => setHistoryTaskId(null)} className="text-gray-400 hover:text-gray-700 transition-colors flex-shrink-0">
+              <button onClick={() => setHistoryTaskId(null)} className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-700 transition-colors flex-shrink-0">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -643,7 +638,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                 <p className="text-sm text-gray-400 text-center py-10">Aucune session enregistrée</p>
               ) : (
                 entriesByTask[historyTaskId]!.map(entry => (
-                  <div key={entry.id} className="flex items-start justify-between gap-3 px-3 py-2.5 rounded-lg border border-gray-100">
+                  <div key={entry.id} className="flex items-start justify-between gap-3 px-3 py-2.5 rounded-xl border border-[#ECEEF1]">
                     <div className="flex items-start gap-2 min-w-0">
                       {entry.entry_type === 'manual'
                         ? <Pencil className="w-3.5 h-3.5 text-gray-400 mt-0.5 flex-shrink-0" />
@@ -675,10 +670,10 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
       {addTimeTaskId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setAddTimeTaskId(null)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h2 className="text-base font-semibold text-gray-900">Ajouter du temps</h2>
-              <button onClick={() => setAddTimeTaskId(null)} className="text-gray-400 hover:text-gray-700 transition-colors">
+          <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-sm overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1]">
+              <h2 className="text-base font-extrabold text-[#0B0B0F]">Ajouter du temps</h2>
+              <button onClick={() => setAddTimeTaskId(null)} className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-700 transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -736,17 +731,13 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
               </div>
 
               <div className="flex justify-end gap-2 pt-1">
-                <button type="button" onClick={() => setAddTimeTaskId(null)} className="btn-secondary">
+                <SecondaryButton type="button" onClick={() => setAddTimeTaskId(null)}>
                   Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={addTimeSaving || (!addTimeForm.hours && !addTimeForm.minutes)}
-                  className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                >
+                </SecondaryButton>
+                <PrimaryButton type="submit" disabled={addTimeSaving || (!addTimeForm.hours && !addTimeForm.minutes)}>
                   {addTimeSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                   Ajouter
-                </button>
+                </PrimaryButton>
               </div>
             </form>
           </div>
@@ -822,7 +813,7 @@ function TaskCard({
       onDragStart={e => onDragStart(e, task.id)}
       onDragEnd={onDragEnd}
       className={cn(
-        'group relative bg-white rounded-lg border border-gray-200 p-3',
+        'group relative bg-white rounded-2xl border border-[#ECEEF1] p-3',
         'shadow-sm hover:shadow-md select-none',
         canChangeStatus ? 'cursor-grab active:cursor-grabbing' : 'cursor-default',
         'transition-all duration-150',
@@ -833,19 +824,19 @@ function TaskCard({
       {(canEdit || canDelete) && (
         <div className="absolute top-2 right-2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-all">
           {canEdit && (
-            <button onClick={e => { e.stopPropagation(); onEdit(task) }} className="p-1 rounded text-gray-300 hover:text-gray-600 hover:bg-gray-50">
+            <button onClick={e => { e.stopPropagation(); onEdit(task) }} className="p-1 rounded-full text-gray-300 hover:text-gray-600 hover:bg-[#F0F1F3]">
               <Pencil className="w-3.5 h-3.5" />
             </button>
           )}
           {canDelete && (
-            <button onClick={e => { e.stopPropagation(); onDelete(task.id) }} className="p-1 rounded text-gray-300 hover:text-red-400 hover:bg-red-50">
+            <button onClick={e => { e.stopPropagation(); onDelete(task.id) }} className="p-1 rounded-full text-gray-300 hover:text-red-400 hover:bg-red-50">
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
       )}
 
-      <p className="text-sm font-medium text-gray-900 leading-snug pr-10">{task.title}</p>
+      <p className="text-sm font-semibold text-[#0B0B0F] leading-snug pr-10">{task.title}</p>
 
       {(task.client?.name || assigneeName) && (
         <p className="text-xs text-gray-400 mt-0.5 truncate">
@@ -855,7 +846,7 @@ function TaskCard({
 
       <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
         {priority && task.priority !== 'normale' && (
-          <span className={cn('text-xs px-1.5 py-0.5 rounded font-medium', priority.chipClass)}>
+          <span className={cn('badge text-[11px]', priority.chipClass)}>
             {PRIORITY_LABELS[task.priority]}
           </span>
         )}
@@ -866,12 +857,12 @@ function TaskCard({
           </span>
         )}
         {task.status === 'termine' && (
-          <span className="text-xs px-1.5 py-0.5 rounded font-medium bg-amber-50 text-amber-600">
+          <span className="badge text-[11px] badge-amber">
             En attente d'approbation
           </span>
         )}
         {task.status === 'approuve' && (
-          <span className="flex items-center gap-1 text-xs px-1.5 py-0.5 rounded font-medium bg-green-50 text-green-700">
+          <span className="badge text-[11px] badge-green flex items-center gap-1">
             <CheckCheck className="w-3 h-3" />
             Approuvé
           </span>
@@ -883,7 +874,7 @@ function TaskCard({
           {isTimerActive ? (
             <div className="flex items-center gap-1.5">
               <span className={cn(
-                'flex-1 flex items-center justify-center gap-1.5 text-xs font-medium rounded-md py-1.5 tabular-nums',
+                'flex-1 flex items-center justify-center gap-1.5 text-xs font-medium rounded-full py-1.5 tabular-nums',
                 isTimerPaused ? 'text-amber-600 bg-amber-50' : 'text-red-600 bg-red-50'
               )}>
                 {isTimerPaused ? (
@@ -901,7 +892,7 @@ function TaskCard({
                   onClick={e => { e.stopPropagation(); onResumeTimer() }}
                   disabled={timerBusy}
                   title="Reprendre"
-                  className="p-1.5 rounded-md text-gray-500 bg-gray-50 hover:bg-gray-100 transition-colors disabled:opacity-60"
+                  className="p-1.5 rounded-full text-gray-500 bg-[#F0F1F3] hover:bg-gray-200 transition-colors disabled:opacity-60"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                 </button>
@@ -910,7 +901,7 @@ function TaskCard({
                   onClick={e => { e.stopPropagation(); onPauseTimer() }}
                   disabled={timerBusy}
                   title="Pause"
-                  className="p-1.5 rounded-md text-gray-500 bg-gray-50 hover:bg-gray-100 transition-colors disabled:opacity-60"
+                  className="p-1.5 rounded-full text-gray-500 bg-[#F0F1F3] hover:bg-gray-200 transition-colors disabled:opacity-60"
                 >
                   <Pause className="w-3.5 h-3.5" />
                 </button>
@@ -919,7 +910,7 @@ function TaskCard({
                 onClick={e => { e.stopPropagation(); onStopTimer() }}
                 disabled={timerBusy}
                 title="Arrêter"
-                className="p-1.5 rounded-md text-red-500 bg-red-50 hover:bg-red-100 transition-colors disabled:opacity-60"
+                className="p-1.5 rounded-full text-red-500 bg-red-50 hover:bg-red-100 transition-colors disabled:opacity-60"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
               </button>
@@ -928,7 +919,7 @@ function TaskCard({
             <button
               onClick={e => { e.stopPropagation(); onStartTimer() }}
               disabled={timerBusy}
-              className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-gray-600 bg-gray-50 hover:bg-gray-100 rounded-md py-1.5 transition-colors disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-gray-600 bg-[#F0F1F3] hover:bg-gray-200 rounded-full py-1.5 transition-colors disabled:opacity-60"
             >
               <Play className="w-3 h-3 fill-current" />
               Start
@@ -938,14 +929,14 @@ function TaskCard({
           <div className="flex items-center justify-between gap-2">
             <button
               onClick={e => { e.stopPropagation(); onOpenHistory() }}
-              className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-auchu-600 transition-colors"
+              className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-[#0B0B0F] transition-colors"
             >
               <History className="w-3 h-3" />
               Total : {formatDuration(totalSeconds)}
             </button>
             <button
               onClick={e => { e.stopPropagation(); onOpenAddTime() }}
-              className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-auchu-600 transition-colors"
+              className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-[#0B0B0F] transition-colors"
             >
               <Plus className="w-3 h-3" />
               Ajouter du temps
@@ -957,7 +948,7 @@ function TaskCard({
       {next && canChangeStatus && (
         <button
           onClick={e => { e.stopPropagation(); onAdvance(task.id, next) }}
-          className="mt-2.5 w-full flex items-center justify-center gap-1 text-xs font-medium text-auchu-600 bg-auchu-50 hover:bg-auchu-100 rounded-md py-1.5 transition-colors"
+          className="mt-2.5 w-full flex items-center justify-center gap-1 text-xs font-bold text-white bg-[#0B0B0F] hover:bg-[#1A1A20] rounded-full py-1.5 transition-colors"
         >
           {NEXT_STATUS_LABEL[task.status]}
           <ArrowRight className="w-3 h-3" />
@@ -967,7 +958,7 @@ function TaskCard({
       {canApprove && (
         <button
           onClick={e => { e.stopPropagation(); onApprove() }}
-          className="mt-2.5 w-full flex items-center justify-center gap-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-md py-1.5 transition-colors"
+          className="mt-2.5 w-full flex items-center justify-center gap-1 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-full py-1.5 transition-colors"
         >
           <CheckCheck className="w-3 h-3" />
           Approuver
