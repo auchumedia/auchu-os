@@ -3,6 +3,9 @@ import { getOrgContext } from '@/lib/org'
 import { redirect }      from 'next/navigation'
 import { roleSortIndex } from '@/lib/roles'
 import EquipeClient      from './EquipeClient'
+import PageHeader        from '@/components/ui/PageHeader'
+import EmptyState        from '@/components/ui/EmptyState'
+import { UsersRound }    from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Équipe' }
@@ -20,16 +23,11 @@ export default async function EquipePage() {
   if (!ctx.org) {
     return (
       <div className="space-y-6">
-        <div>
-          <h1 className="page-title">Équipe</h1>
-          <p className="page-subtitle">Gérez les membres de votre organisation</p>
-        </div>
-        <div className="card text-center py-16 space-y-3">
-          <p className="text-gray-400">Vous n'avez pas encore d'organisation.</p>
-          <p className="text-sm text-gray-400">
-            Créez votre agence depuis <a href="/settings" className="text-auchu-600 underline">Paramètres</a>.
-          </p>
-        </div>
+        <PageHeader title={<><b>Équipe</b></>} subtitle="Gérez les membres de votre organisation" />
+        <EmptyState
+          icon={UsersRound}
+          description={<>Vous n'avez pas encore d'organisation. Créez votre agence depuis <a href="/settings" className="text-[#0B0B0F] font-semibold underline">Paramètres</a>.</>}
+        />
       </div>
     )
   }
@@ -136,10 +134,7 @@ export default async function EquipePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="page-title">Équipe</h1>
-        <p className="page-subtitle">Gérez les équipes de {ctx.org.name}</p>
-      </div>
+      <PageHeader title={<><b>Équipe</b></>} subtitle={`Gérez les équipes de ${ctx.org.name}`} />
       <EquipeClient
         role={ctx.role}
         currentUserId={ctx.userId}

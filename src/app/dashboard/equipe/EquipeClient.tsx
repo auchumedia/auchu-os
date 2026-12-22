@@ -10,6 +10,10 @@ import {
 } from 'lucide-react'
 import type { OrgRole } from '@/types'
 import { roleLabel, manageableRoles as getManageableRoles, canManageRole } from '@/lib/roles'
+import { avatarColorFromName } from '@/lib/utils'
+import BentoCard from '@/components/ui/BentoCard'
+import EmptyState from '@/components/ui/EmptyState'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 const APP_URL = typeof window !== 'undefined' ? window.location.origin : ''
 
@@ -199,27 +203,27 @@ export default function EquipeClient({
       {/* ── En-tête d'actions ─────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2">
         {canManageOrgStructure && (
-          <button onClick={() => setShowCreate(true)} className="btn-secondary text-sm gap-1.5 w-full sm:w-auto justify-center">
+          <SecondaryButton onClick={() => setShowCreate(true)} className="w-full sm:w-auto">
             <UsersRound className="w-3.5 h-3.5" /> Créer une équipe
-          </button>
+          </SecondaryButton>
         )}
         {canInvite && (
-          <button onClick={() => setShowInvite(true)} className="btn-primary text-sm gap-1.5 w-full sm:w-auto justify-center">
+          <PrimaryButton onClick={() => setShowInvite(true)} className="w-full sm:w-auto">
             <Plus className="w-3.5 h-3.5" /> Inviter
-          </button>
+          </PrimaryButton>
         )}
       </div>
 
       {/* ── Tous les membres (owner/director) ────────────────────────────────── */}
       {canManageOrgStructure && (
-        <div className="card p-0 overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-900">
+        <BentoCard className="p-0 overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1]">
+            <h2 className="font-extrabold text-[#0B0B0F]">
               Tous les membres
-              <span className="ml-2 text-xs font-normal text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{allMembers.length}</span>
+              <span className="ml-2 text-xs font-normal text-gray-400 bg-[#F0F1F3] px-2 py-0.5 rounded-full">{allMembers.length}</span>
             </h2>
           </div>
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-[#ECEEF1]">
             {allMembers.map(member => {
               const name        = memberName(member.profile)
               const roleCfg     = roleLabel(member.role)
@@ -231,7 +235,7 @@ export default function EquipeClient({
               return (
                 <div key={member.id} className={cn('flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-4 px-4 sm:px-5 py-3.5 transition-colors', isInactive && 'bg-gray-50/60 opacity-60')}>
                   <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <div className={cn('w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0', isInactive ? 'bg-gray-200 text-gray-400' : 'bg-auchu-100 text-auchu-700')}>
+                    <div className={cn('w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold flex-shrink-0', isInactive ? 'bg-gray-200 text-gray-400' : avatarColorFromName(name))}>
                       {member.profile?.avatar_url
                         ? <img src={member.profile.avatar_url} alt={name} className="w-9 h-9 rounded-full object-cover" />
                         : getInitials(name)}
@@ -273,7 +277,7 @@ export default function EquipeClient({
                               <button
                                 onClick={() => patchMember(member.id, { status: isInactive ? 'actif' : 'inactif' })}
                                 title={isInactive ? 'Réactiver' : 'Désactiver'}
-                                className="p-2.5 min-h-[40px] min-w-[40px] rounded-lg hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
+                                className="p-2.5 min-h-[40px] min-w-[40px] rounded-full hover:bg-[#F0F1F3] transition-colors text-gray-400 hover:text-gray-600"
                               >
                                 {isInactive ? <UserCheck className="w-3.5 h-3.5" /> : <UserMinus className="w-3.5 h-3.5" />}
                               </button>
@@ -281,7 +285,7 @@ export default function EquipeClient({
                                 <button
                                   onClick={() => removeMemberFromOrg(member.id)}
                                   title="Supprimer le compte"
-                                  className="p-2.5 min-h-[40px] min-w-[40px] rounded-lg hover:bg-red-50 transition-colors text-gray-300 hover:text-red-400"
+                                  className="p-2.5 min-h-[40px] min-w-[40px] rounded-full hover:bg-red-50 transition-colors text-gray-300 hover:text-red-400"
                                 >
                                   <X className="w-3.5 h-3.5" />
                                 </button>
@@ -298,7 +302,7 @@ export default function EquipeClient({
               <div className="px-5 py-8 text-center text-sm text-gray-400">Aucun membre pour l'instant</div>
             )}
           </div>
-        </div>
+        </BentoCard>
       )}
 
       {/* ── Équipes ───────────────────────────────────────────────────────────── */}
@@ -306,12 +310,12 @@ export default function EquipeClient({
         const chef = team.members.find(m => m.user_id === team.chef_id)
         const canEditThisTeam = canManageOrgStructure
         return (
-          <div key={team.id} className="card p-0 overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+          <BentoCard key={team.id} className="p-0 overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1]">
               <div>
-                <h2 className="font-semibold text-gray-900 flex items-center gap-2">
+                <h2 className="font-extrabold text-[#0B0B0F] flex items-center gap-2">
                   {team.name}
-                  <span className="text-xs font-normal text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{team.members.length} membre{team.members.length !== 1 ? 's' : ''}</span>
+                  <span className="text-xs font-normal text-gray-400 bg-[#F0F1F3] px-2 py-0.5 rounded-full">{team.members.length} membre{team.members.length !== 1 ? 's' : ''}</span>
                 </h2>
                 <p className="text-xs text-gray-400 mt-0.5">Chef d'équipe : {chef ? memberName(chef.profile) : '—'}</p>
               </div>
@@ -320,7 +324,7 @@ export default function EquipeClient({
                   onClick={() => deleteTeam(team.id)}
                   disabled={loading === `delete-team-${team.id}`}
                   title="Supprimer l'équipe"
-                  className="p-1.5 rounded-lg hover:bg-red-50 transition-colors text-gray-300 hover:text-red-400"
+                  className="p-1.5 rounded-full hover:bg-red-50 transition-colors text-gray-300 hover:text-red-400"
                 >
                   {loading === `delete-team-${team.id}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                 </button>
@@ -328,7 +332,7 @@ export default function EquipeClient({
             </div>
 
             {/* Membres */}
-            <div className="divide-y divide-gray-50">
+            <div className="divide-y divide-[#ECEEF1]">
               {team.members.map(member => {
                 const name        = memberName(member.profile)
                 const roleCfg     = roleLabel(member.role)
@@ -384,14 +388,14 @@ export default function EquipeClient({
                                 <button
                                   onClick={() => patchMember(member.id, { status: isInactive ? 'actif' : 'inactif' })}
                                   title={isInactive ? 'Réactiver' : 'Désactiver'}
-                                  className="p-2.5 min-h-[40px] min-w-[40px] rounded-lg hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
+                                  className="p-2.5 min-h-[40px] min-w-[40px] rounded-full hover:bg-[#F0F1F3] transition-colors text-gray-400 hover:text-gray-600"
                                 >
                                   {isInactive ? <UserCheck className="w-3.5 h-3.5" /> : <UserMinus className="w-3.5 h-3.5" />}
                                 </button>
                                 <button
                                   onClick={() => removeMemberFromTeam(team.id, member.user_id)}
                                   title="Retirer de l'équipe"
-                                  className="p-2.5 min-h-[40px] min-w-[40px] rounded-lg hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
+                                  className="p-2.5 min-h-[40px] min-w-[40px] rounded-full hover:bg-[#F0F1F3] transition-colors text-gray-400 hover:text-gray-600"
                                 >
                                   <UserX className="w-3.5 h-3.5" />
                                 </button>
@@ -399,7 +403,7 @@ export default function EquipeClient({
                                   <button
                                     onClick={() => removeMemberFromOrg(member.id)}
                                     title="Supprimer le compte"
-                                    className="p-2.5 min-h-[40px] min-w-[40px] rounded-lg hover:bg-red-50 transition-colors text-gray-300 hover:text-red-400"
+                                    className="p-2.5 min-h-[40px] min-w-[40px] rounded-full hover:bg-red-50 transition-colors text-gray-300 hover:text-red-400"
                                   >
                                     <X className="w-3.5 h-3.5" />
                                   </button>
@@ -415,13 +419,13 @@ export default function EquipeClient({
             </div>
 
             {/* Clients */}
-            <div className="px-5 py-4 border-t border-gray-100">
+            <div className="px-5 py-4 border-t border-[#ECEEF1]">
               <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2.5">
                 Contacts ({team.clients.length})
               </p>
               <div className="flex flex-wrap gap-2">
                 {team.clients.map(tc => (
-                  <span key={tc.id} className="inline-flex items-center gap-1.5 text-xs font-medium bg-gray-100 text-gray-700 px-2.5 py-1 rounded-full">
+                  <span key={tc.id} className="inline-flex items-center gap-1.5 text-xs font-medium bg-[#F0F1F3] text-gray-700 px-2.5 py-1 rounded-full">
                     {tc.client?.name ?? 'Contact'}
                     {canManageOrgStructure && (
                       <button onClick={() => unassignClient(team.id, tc.client_id)} className="hover:text-red-500">
@@ -436,32 +440,30 @@ export default function EquipeClient({
                 <select
                   value=""
                   onChange={e => e.target.value && assignClient(team.id, e.target.value)}
-                  className="mt-3 text-xs border border-gray-200 rounded-lg px-2 py-1.5 text-gray-600"
+                  className="mt-3 text-xs border border-[#ECEEF1] bg-white rounded-full px-2 py-1.5 text-gray-600"
                 >
                   <option value="">+ Assigner un contact…</option>
                   {unassignedClients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               )}
             </div>
-          </div>
+          </BentoCard>
         )
       })}
 
       {teams.length === 0 && (
-        <div className="card text-center py-10">
-          <UsersRound className="w-8 h-8 text-gray-200 mx-auto mb-2" />
-          <p className="text-sm text-gray-400">
-            {canManageOrgStructure ? 'Aucune équipe pour l\'instant.' : 'Vous n\'êtes assigné à aucune équipe pour l\'instant.'}
-          </p>
-        </div>
+        <EmptyState
+          icon={UsersRound}
+          description={canManageOrgStructure ? 'Aucune équipe pour l\'instant.' : 'Vous n\'êtes assigné à aucune équipe pour l\'instant.'}
+        />
       )}
 
       {/* ── Non assignés (owner/director) ────────────────────────────────────── */}
       {canManageOrgStructure && (unassignedMembers.length > 0 || unassignedClients.length > 0) && (
-        <div className="card">
+        <BentoCard>
           <div className="flex items-center gap-2 mb-4">
             <Settings2 className="w-4 h-4 text-gray-400" />
-            <h2 className="font-semibold text-gray-900">Non assignés</h2>
+            <h2 className="font-extrabold text-[#0B0B0F]">Non assignés</h2>
           </div>
           {unassignedMembers.length > 0 && (
             <div className="space-y-2 mb-4">
@@ -481,26 +483,26 @@ export default function EquipeClient({
               {unassignedClients.length} contact{unassignedClients.length !== 1 ? 's' : ''} sans équipe — assignez-les depuis une équipe ci-dessus.
             </p>
           )}
-        </div>
+        </BentoCard>
       )}
 
       {/* ── Invitations en attente ───────────────────────────────────────────── */}
       {invitations.length > 0 && (
-        <div className="card p-0 overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="font-semibold text-gray-900">
+        <BentoCard className="p-0 overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1]">
+            <h2 className="font-extrabold text-[#0B0B0F]">
               Invitations en attente
               <span className="ml-2 text-xs font-normal bg-amber-50 text-amber-600 px-2 py-0.5 rounded-full">{invitations.length}</span>
             </h2>
             <button
               onClick={() => router.refresh()}
               title="Rafraîchir la liste"
-              className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors text-gray-400 hover:text-gray-600"
+              className="p-1.5 rounded-full hover:bg-[#F0F1F3] transition-colors text-gray-400 hover:text-gray-600"
             >
               <RefreshCw className="w-3.5 h-3.5" />
             </button>
           </div>
-          <div className="divide-y divide-gray-50">
+          <div className="divide-y divide-[#ECEEF1]">
             {invitations.map(inv => {
               const link        = `${APP_URL}/invite/${inv.code}`
               const expired     = new Date(inv.expires_at) < new Date()
@@ -512,7 +514,7 @@ export default function EquipeClient({
                 <div key={inv.id} className="px-4 sm:px-5 py-4">
                   <div className="flex flex-col sm:flex-row sm:items-start gap-3">
                     <div className="flex items-start gap-3 flex-1 min-w-0">
-                      <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                      <div className="w-9 h-9 rounded-full bg-[#F0F1F3] flex items-center justify-center flex-shrink-0 mt-0.5">
                         <Mail className="w-4 h-4 text-gray-400" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -540,7 +542,7 @@ export default function EquipeClient({
                       <button
                         onClick={() => copyText(inv.code, `code-${inv.id}`)}
                         title="Copier le code"
-                        className="flex items-center gap-1 text-xs px-2 py-1.5 min-h-[40px] rounded-lg border border-gray-200 bg-white hover:border-gray-300 transition-colors"
+                        className="flex items-center gap-1 text-xs px-2 py-1.5 min-h-[40px] rounded-full border border-[#ECEEF1] bg-white hover:border-gray-300 transition-colors"
                       >
                         {copied === `code-${inv.id}` ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
                         Code
@@ -548,7 +550,7 @@ export default function EquipeClient({
                       <button
                         onClick={() => copyText(link, `link-${inv.id}`)}
                         title="Copier le lien d'invitation"
-                        className="flex items-center gap-1 text-xs px-2 py-1.5 min-h-[40px] rounded-lg border border-gray-200 bg-white hover:border-gray-300 transition-colors"
+                        className="flex items-center gap-1 text-xs px-2 py-1.5 min-h-[40px] rounded-full border border-[#ECEEF1] bg-white hover:border-gray-300 transition-colors"
                       >
                         {copied === `link-${inv.id}` ? <Check className="w-3 h-3 text-green-500" /> : <Link2 className="w-3 h-3" />}
                         Lien
@@ -557,7 +559,7 @@ export default function EquipeClient({
                         onClick={() => revokeInvitation(inv.id)}
                         disabled={isRevoking}
                         title="Révoquer cette invitation"
-                        className="p-2.5 min-h-[40px] min-w-[40px] rounded-lg hover:bg-red-50 transition-colors text-gray-300 hover:text-red-400 disabled:opacity-50"
+                        className="p-2.5 min-h-[40px] min-w-[40px] rounded-full hover:bg-red-50 transition-colors text-gray-300 hover:text-red-400 disabled:opacity-50"
                       >
                         {isRevoking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
                       </button>
@@ -567,38 +569,38 @@ export default function EquipeClient({
               )
             })}
           </div>
-        </div>
+        </BentoCard>
       )}
 
       {/* ── Grille des rôles ────────────────────────────────────────────────── */}
-      <div className="card">
+      <BentoCard>
         <div className="flex items-center gap-2 mb-4">
           <ShieldCheck className="w-4 h-4 text-gray-400" />
-          <h2 className="font-semibold text-gray-900">Permissions par rôle</h2>
+          <h2 className="font-extrabold text-[#0B0B0F]">Permissions par rôle</h2>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {(['director', 'stratege', 'monteur'] as const).map(r => {
             const cfg = roleLabel(r)
             return (
-              <div key={r} className="rounded-xl border border-gray-100 p-3 space-y-1.5">
+              <div key={r} className="rounded-2xl border border-[#ECEEF1] p-3 space-y-1.5">
                 <span className={cn('inline-flex text-xs font-medium px-2 py-0.5 rounded-full', cfg.cls)}>{cfg.label}</span>
                 <p className="text-xs text-gray-500 leading-relaxed">{cfg.desc}</p>
               </div>
             )
           })}
         </div>
-      </div>
+      </BentoCard>
 
       {/* ── Modal création d'équipe ───────────────────────────────────────────── */}
       {showCreate && (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowCreate(false)}>
           <div
-            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-4 sm:p-6 space-y-5"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-[32px] shadow-2xl p-4 sm:p-6 space-y-5"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-gray-900">Créer une équipe</h3>
-              <button onClick={() => setShowCreate(false)} className="p-2 -m-2 rounded-lg hover:bg-gray-100 transition-colors">
+              <h3 className="font-extrabold text-[#0B0B0F]">Créer une équipe</h3>
+              <button onClick={() => setShowCreate(false)} className="p-2 -m-2 rounded-full hover:bg-[#F0F1F3] transition-colors">
                 <X className="w-4 h-4 text-gray-500" />
               </button>
             </div>
@@ -612,14 +614,10 @@ export default function EquipeClient({
               </div>
             </div>
             <div className="flex gap-3">
-              <button onClick={() => setShowCreate(false)} className="btn-secondary flex-1">Annuler</button>
-              <button
-                onClick={createTeam}
-                disabled={loading === 'create-team' || !teamName.trim()}
-                className="btn-primary flex-1 justify-center disabled:opacity-50"
-              >
+              <SecondaryButton onClick={() => setShowCreate(false)} className="flex-1 justify-center">Annuler</SecondaryButton>
+              <PrimaryButton onClick={createTeam} disabled={loading === 'create-team' || !teamName.trim()} className="flex-1 justify-center">
                 {loading === 'create-team' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><PenSquare className="w-3.5 h-3.5" /> Créer</>}
-              </button>
+              </PrimaryButton>
             </div>
           </div>
         </div>
@@ -629,12 +627,12 @@ export default function EquipeClient({
       {showInvite && (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowInvite(false)}>
           <div
-            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-4 sm:p-6 space-y-5"
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-[32px] shadow-2xl p-4 sm:p-6 space-y-5"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-gray-900">Inviter un membre</h3>
-              <button onClick={() => setShowInvite(false)} className="p-2 -m-2 rounded-lg hover:bg-gray-100 transition-colors">
+              <h3 className="font-extrabold text-[#0B0B0F]">Inviter un membre</h3>
+              <button onClick={() => setShowInvite(false)} className="p-2 -m-2 rounded-full hover:bg-[#F0F1F3] transition-colors">
                 <X className="w-4 h-4 text-gray-500" />
               </button>
             </div>
@@ -672,14 +670,14 @@ export default function EquipeClient({
             </div>
 
             <div className="flex gap-3">
-              <button onClick={() => setShowInvite(false)} className="btn-secondary flex-1">Annuler</button>
-              <button
+              <SecondaryButton onClick={() => setShowInvite(false)} className="flex-1 justify-center">Annuler</SecondaryButton>
+              <PrimaryButton
                 onClick={createInvite}
                 disabled={loading === 'invite' || !inviteForm.first_name || !inviteForm.last_name || !inviteForm.email}
-                className="btn-primary flex-1 justify-center disabled:opacity-50"
+                className="flex-1 justify-center"
               >
                 {loading === 'invite' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Mail className="w-3.5 h-3.5" /> Envoyer l'invitation</>}
-              </button>
+              </PrimaryButton>
             </div>
           </div>
         </div>
