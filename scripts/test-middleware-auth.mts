@@ -139,6 +139,38 @@ async function main() {
     assert(outcome.type === 'service_unavailable', 'toute route protégée (pas seulement /dashboard) → 503 en cas de panne réseau')
   }
 
+  console.log('\nScénario 4bis — zone /moi (cf. docs/workspaces-plan.md "Option A") : mêmes garanties que /dashboard')
+  {
+    const outcome = await simulate('/moi', false, ok())
+    assert(outcome.type === 'next', '/moi avec session valide → next')
+  }
+  {
+    const outcome = await simulate('/moi', false, sessionMissing())
+    assert(
+      outcome.type === 'redirect' && outcome.pathname === '/auth/login',
+      "/moi sans session (visiteur non authentifié, cas normal) → redirect /auth/login"
+    )
+  }
+  {
+    const outcome = await simulate('/moi/mes-taches', false, sessionMissing())
+    assert(
+      outcome.type === 'redirect' && outcome.pathname === '/auth/login',
+      "/moi/mes-taches sans session → redirect /auth/login, jamais d'accès direct à une sous-page de /moi"
+    )
+  }
+  {
+    const outcome = await simulate('/moi', false, hangs(), 150)
+    assert(outcome.type === 'service_unavailable', '/moi avec Supabase Auth qui ne répond jamais → 503 (fail closed)')
+  }
+  {
+    const outcome = await simulate('/moi/mes-taches', false, retryableError(), 150)
+    assert(outcome.type === 'service_unavailable', '/moi/mes-taches avec erreur 526 → 503 (fail closed)')
+  }
+  {
+    const outcome = await simulate('/moi/mes-taches', false, networkError(), 150)
+    assert(outcome.type === 'service_unavailable', '/moi/mes-taches avec panne réseau → 503 (fail closed)')
+  }
+
   console.log("\nScénario 5 — /auth/login s'affiche TOUJOURS, même pendant une panne Supabase Auth")
   for (const [label, getUser] of [
     ['timeout', hangs()],
