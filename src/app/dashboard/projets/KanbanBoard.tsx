@@ -4,6 +4,10 @@ import { useState } from 'react'
 import { Plus, Calendar, Trash2, X, Loader2, FolderKanban } from 'lucide-react'
 import { Client, ProjectStatus, ProjectPriority } from '@/types'
 import { cn, formatDate } from '@/lib/utils'
+import PageHeader from '@/components/ui/PageHeader'
+import BentoCard from '@/components/ui/BentoCard'
+import EmptyState from '@/components/ui/EmptyState'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -37,8 +41,6 @@ const COLUMNS: {
   id: ProjectStatus
   label: string
   headerColor: string
-  bg: string
-  border: string
   dotColor: string
   ringColor: string
   emptyText: string
@@ -46,9 +48,7 @@ const COLUMNS: {
   {
     id: 'todo',
     label: 'À faire',
-    headerColor: 'text-gray-700',
-    bg: 'bg-gray-50',
-    border: 'border-gray-200',
+    headerColor: 'text-[#0B0B0F]',
     dotColor: 'bg-gray-400',
     ringColor: 'ring-gray-300',
     emptyText: 'Glisse un projet ici',
@@ -56,9 +56,7 @@ const COLUMNS: {
   {
     id: 'en_cours',
     label: 'En cours',
-    headerColor: 'text-blue-700',
-    bg: 'bg-blue-50/40',
-    border: 'border-blue-200',
+    headerColor: 'text-[#0B0B0F]',
     dotColor: 'bg-blue-500',
     ringColor: 'ring-blue-300',
     emptyText: 'Glisse un projet ici',
@@ -66,9 +64,7 @@ const COLUMNS: {
   {
     id: 'review',
     label: 'Révision',
-    headerColor: 'text-amber-700',
-    bg: 'bg-amber-50/40',
-    border: 'border-amber-200',
+    headerColor: 'text-[#0B0B0F]',
     dotColor: 'bg-amber-500',
     ringColor: 'ring-amber-300',
     emptyText: 'Glisse un projet ici',
@@ -76,9 +72,7 @@ const COLUMNS: {
   {
     id: 'termine',
     label: 'Terminé',
-    headerColor: 'text-green-700',
-    bg: 'bg-green-50/40',
-    border: 'border-green-200',
+    headerColor: 'text-[#0B0B0F]',
     dotColor: 'bg-green-500',
     ringColor: 'ring-green-300',
     emptyText: 'Glisse un projet ici',
@@ -86,10 +80,10 @@ const COLUMNS: {
 ]
 
 const PRIORITIES: { value: ProjectPriority; label: string; chipClass: string }[] = [
-  { value: 'basse',   label: 'Basse',   chipClass: 'bg-gray-100  text-gray-500' },
-  { value: 'normale', label: 'Normale', chipClass: 'bg-blue-50   text-blue-600' },
-  { value: 'haute',   label: 'Haute',   chipClass: 'bg-amber-50  text-amber-600' },
-  { value: 'urgente', label: 'Urgente', chipClass: 'bg-red-50    text-red-600' },
+  { value: 'basse',   label: 'Basse',   chipClass: 'badge-gray'  },
+  { value: 'normale', label: 'Normale', chipClass: 'badge-blue'  },
+  { value: 'haute',   label: 'Haute',   chipClass: 'badge-amber' },
+  { value: 'urgente', label: 'Urgente', chipClass: 'badge-red'   },
 ]
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -239,66 +233,60 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
 
   return (
     <>
-      {/* Page header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-title">Projets</h1>
-          <p className="page-subtitle">
-            {projects.length === 0
-              ? 'Aucun projet pour l\'instant'
-              : `${totalActive} actif${totalActive !== 1 ? 's' : ''} · ${projects.length} au total`}
-          </p>
-        </div>
-        <button onClick={() => openModal('todo')} className="btn-primary">
-          <Plus className="w-4 h-4" />
-          Nouveau projet
-        </button>
-      </div>
+      <PageHeader
+        title={<><b>Projets</b></>}
+        subtitle={projects.length === 0
+          ? 'Aucun projet pour l\'instant'
+          : `${totalActive} actif${totalActive !== 1 ? 's' : ''} · ${projects.length} au total`}
+        actions={
+          <PrimaryButton onClick={() => openModal('todo')}>
+            <Plus className="w-4 h-4" />
+            Nouveau projet
+          </PrimaryButton>
+        }
+      />
 
       {/* Kanban grid */}
       {projects.length === 0 ? (
-        <div className="card text-center py-20">
-          <FolderKanban className="w-10 h-10 text-gray-200 mx-auto mb-3" />
-          <h3 className="text-sm font-medium text-gray-700 mb-1">Aucun projet encore</h3>
-          <p className="text-xs text-gray-400 mb-4">Crée ton premier projet pour commencer</p>
-          <button onClick={() => openModal('todo')} className="btn-primary inline-flex">
-            <Plus className="w-4 h-4" />
-            Créer un projet
-          </button>
-        </div>
+        <EmptyState
+          icon={FolderKanban}
+          title="Aucun projet encore"
+          description="Crée ton premier projet pour commencer"
+          action={
+            <PrimaryButton onClick={() => openModal('todo')}>
+              <Plus className="w-4 h-4" />
+              Créer un projet
+            </PrimaryButton>
+          }
+        />
       ) : (
-        <div className="grid grid-cols-4 gap-3" style={{ minHeight: 540 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" style={{ minHeight: 540 }}>
           {COLUMNS.map(col => {
             const colProjects = projects.filter(p => p.status === col.id)
             const isOver = dragOverColumn === col.id
 
             return (
-              <div
+              <BentoCard
                 key={col.id}
-                className={cn(
-                  'flex flex-col rounded-xl border transition-all duration-150',
-                  col.bg,
-                  col.border,
-                  isOver && `ring-2 ${col.ringColor} ring-offset-1`
-                )}
+                className={cn('flex flex-col p-0 overflow-hidden transition-all duration-150', isOver && `ring-2 ${col.ringColor} ring-offset-1`)}
                 onDragOver={e => handleDragOver(e, col.id)}
                 onDragLeave={handleDragLeave}
                 onDrop={e => handleDrop(e, col.id)}
               >
                 {/* Column header */}
-                <div className={cn('flex items-center justify-between px-3 py-2.5 border-b', col.border)}>
+                <div className="flex items-center justify-between px-3 py-2.5 border-b border-[#ECEEF1]">
                   <div className="flex items-center gap-2">
                     <span className={cn('w-2 h-2 rounded-full flex-shrink-0', col.dotColor)} />
-                    <span className={cn('text-xs font-semibold tracking-wide', col.headerColor)}>
+                    <span className={cn('text-xs font-bold tracking-wide', col.headerColor)}>
                       {col.label}
                     </span>
-                    <span className="text-xs text-gray-400 bg-white border border-gray-100 rounded-full px-1.5 leading-5 font-medium">
+                    <span className="text-xs text-gray-400 bg-[#F0F1F3] rounded-full px-1.5 leading-5 font-medium">
                       {colProjects.length}
                     </span>
                   </div>
                   <button
                     onClick={() => openModal(col.id)}
-                    className="w-6 h-6 flex items-center justify-center rounded-md text-gray-400 hover:text-gray-600 hover:bg-white/80 transition-colors"
+                    className="w-6 h-6 flex items-center justify-center rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors"
                     title={`Ajouter dans ${col.label}`}
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -325,7 +313,7 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
                     ))
                   )}
                 </div>
-              </div>
+              </BentoCard>
             )
           })}
         </div>
@@ -341,13 +329,13 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
           />
 
           {/* Panel */}
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+          <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-lg overflow-hidden">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-              <h2 className="text-base font-semibold text-gray-900">Nouveau projet</h2>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#ECEEF1]">
+              <h2 className="text-base font-extrabold text-[#0B0B0F]">Nouveau projet</h2>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-gray-400 hover:text-gray-700 transition-colors"
+                className="p-1 -m-1 rounded-full text-gray-400 hover:bg-[#F0F1F3] hover:text-gray-700 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -454,23 +442,15 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
 
               {/* Actions */}
               <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="btn-secondary"
-                >
+                <SecondaryButton type="button" onClick={() => setIsModalOpen(false)}>
                   Annuler
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving || !form.title.trim()}
-                  className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
-                >
+                </SecondaryButton>
+                <PrimaryButton type="submit" disabled={saving || !form.title.trim()}>
                   {saving
                     ? <Loader2 className="w-4 h-4 animate-spin" />
                     : <Plus className="w-4 h-4" />}
                   Créer le projet
-                </button>
+                </PrimaryButton>
               </div>
             </form>
           </div>
@@ -509,7 +489,7 @@ function ProjectCard({
       onDragStart={e => onDragStart(e, project.id)}
       onDragEnd={onDragEnd}
       className={cn(
-        'group relative bg-white rounded-lg border border-gray-200 p-3',
+        'group relative bg-white rounded-2xl border border-[#ECEEF1] p-3',
         'shadow-sm hover:shadow-md cursor-grab active:cursor-grabbing select-none',
         'transition-all duration-150',
         isDragging && 'opacity-40 rotate-1 scale-[1.03] shadow-lg',
@@ -520,7 +500,7 @@ function ProjectCard({
       <button
         onClick={e => { e.stopPropagation(); onDelete(project.id) }}
         className={cn(
-          'absolute top-2 right-2 p-1 rounded opacity-0 group-hover:opacity-100',
+          'absolute top-2 right-2 p-1 rounded-full opacity-0 group-hover:opacity-100',
           'text-gray-300 hover:text-red-400 hover:bg-red-50 transition-all'
         )}
       >
@@ -528,7 +508,7 @@ function ProjectCard({
       </button>
 
       {/* Title */}
-      <p className="text-sm font-medium text-gray-900 leading-snug pr-6">{project.title}</p>
+      <p className="text-sm font-semibold text-[#0B0B0F] leading-snug pr-6">{project.title}</p>
 
       {/* Client */}
       {project.client && (
@@ -538,7 +518,7 @@ function ProjectCard({
       {/* Meta row */}
       <div className="flex items-center gap-1.5 mt-2.5 flex-wrap">
         {priority && project.priority !== 'normale' && (
-          <span className={cn('text-xs px-1.5 py-0.5 rounded font-medium', priority.chipClass)}>
+          <span className={cn('badge text-[11px]', priority.chipClass)}>
             {priority.label}
           </span>
         )}
@@ -557,7 +537,7 @@ function ProjectCard({
       {project.tags && project.tags.length > 0 && (
         <div className="flex gap-1 mt-2 flex-wrap">
           {project.tags.slice(0, 3).map(tag => (
-            <span key={tag} className="text-xs text-gray-500 bg-gray-100 rounded px-1.5 py-0.5">
+            <span key={tag} className="text-xs text-gray-500 bg-[#F0F1F3] rounded-full px-1.5 py-0.5">
               {tag}
             </span>
           ))}
