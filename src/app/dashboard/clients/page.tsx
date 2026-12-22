@@ -2,9 +2,12 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { canCreateClients } from '@/lib/roles'
 import { deliverablesTarget, monthBounds } from '@/lib/utils'
-import { Plus, Users, CheckCircle2 } from 'lucide-react'
-import Link from 'next/link'
-import ContactsTable, { type ContactRow } from './ContactsTable'
+import { CheckCircle2, Users } from 'lucide-react'
+import PageHeader from '@/components/ui/PageHeader'
+import BentoCard from '@/components/ui/BentoCard'
+import EmptyState from '@/components/ui/EmptyState'
+import { PrimaryButton } from '@/components/ui/Button'
+import ContactsList, { type ContactRow } from './ContactsList'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Contacts' }
@@ -95,57 +98,51 @@ export default async function ClientsPage({
   ]
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="page-title">Contacts</h1>
-          <p className="page-subtitle">{totalContacts} contact{totalContacts !== 1 ? 's' : ''} enregistré{totalContacts !== 1 ? 's' : ''}</p>
-        </div>
-        {canCreate && (
-          <Link href="/dashboard/clients/nouveau" className="btn-primary">
-            <Plus className="w-4 h-4" />
+    <div className="font-manrope space-y-6">
+      <PageHeader
+        title={<>Vos <b>contacts</b></>}
+        subtitle={`${totalContacts} contact${totalContacts !== 1 ? 's' : ''} enregistré${totalContacts !== 1 ? 's' : ''}`}
+        actions={canCreate && (
+          <PrimaryButton href="/dashboard/clients/nouveau">
             Nouveau contact
-          </Link>
+          </PrimaryButton>
         )}
-      </div>
+      />
 
       {searchParams.deleted && (
-        <div className="card border-green-200 bg-green-50 text-green-700 text-sm p-4 flex items-center gap-2">
+        <BentoCard className="border border-green-200 bg-green-50 text-green-700 text-sm flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
           Contact « {searchParams.deleted} » supprimé définitivement.
-        </div>
+        </BentoCard>
       )}
 
       {error && (
-        <div className="card border-red-200 bg-red-50 text-red-700 text-sm p-4">
+        <BentoCard className="border border-red-200 bg-red-50 text-red-700 text-sm">
           <p className="font-semibold">Erreur Supabase</p>
           <p className="font-mono text-xs mt-1">{error.message} (code: {error.code})</p>
           <p className="text-xs mt-1 text-red-500">user_id: {ctx?.userId}</p>
-        </div>
+        </BentoCard>
       )}
 
       {!error && (!clients || clients.length === 0) ? (
-        <div className="card text-center py-16">
-          <Users className="w-10 h-10 text-gray-200 mx-auto mb-3" />
-          <h3 className="text-sm font-medium text-gray-700 mb-1">
-            {notYetOnTeam ? 'Pas encore assigné à une équipe' : 'Aucun contact'}
-          </h3>
-          <p className="text-xs text-gray-400 mb-4">
-            {notYetOnTeam
+        <EmptyState
+          icon={Users}
+          title={notYetOnTeam ? 'Pas encore assigné à une équipe' : 'Aucun contact'}
+          description={
+            notYetOnTeam
               ? 'Un owner ou director doit vous placer dans une équipe pour voir des contacts.'
               : !canCreate
                 ? 'Aucun contact n\'est encore assigné à votre équipe.'
-                : 'Ajoute ton premier contact pour commencer'}
-          </p>
-          {canCreate && (
-            <Link href="/dashboard/clients/nouveau" className="btn-primary inline-flex">
-              <Plus className="w-4 h-4" />
+                : 'Ajoute ton premier contact pour commencer'
+          }
+          action={canCreate && (
+            <PrimaryButton href="/dashboard/clients/nouveau">
               Ajouter un contact
-            </Link>
+            </PrimaryButton>
           )}
-        </div>
+        />
       ) : (
-        <ContactsTable rows={rows} stats={stats} />
+        <ContactsList rows={rows} stats={stats} />
       )}
     </div>
   )
