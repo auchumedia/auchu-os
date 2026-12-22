@@ -16,6 +16,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 import CloseButton from '@/components/ui/CloseButton'
 import ModalShell from '@/components/ui/ModalShell'
+import InviteMemberForm, { type InvitationResult } from '@/components/team/InviteMemberForm'
 
 const APP_URL = typeof window !== 'undefined' ? window.location.origin : ''
 
@@ -26,8 +27,6 @@ interface TeamData { id: string; org_id: string; name: string; chef_id: string; 
 interface UnassignedMember { id: string; user_id: string; role: OrgRole; profile: Profile | null }
 interface AllMemberRow { id: string; user_id: string; role: OrgRole; status: 'actif' | 'inactif'; profile: Profile | null }
 interface InvitationRow { id: string; code: string; role: OrgRole; team_id: string | null; expires_at: string; created_at: string; invited_name: string | null; invited_email: string | null }
-
-interface InviteForm { first_name: string; last_name: string; email: string; role: OrgRole }
 
 interface Props {
   role:                   OrgRole
@@ -72,13 +71,6 @@ export default function EquipeClient({
   const myManageableRoles = getManageableRoles(role)
   const canInvite = myManageableRoles.length > 0
 
-  const [inviteForm, setInviteForm] = useState<InviteForm>({
-    first_name: '', last_name: '', email: '', role: myManageableRoles[myManageableRoles.length - 1] ?? 'monteur',
-  })
-  const setField = (k: keyof InviteForm) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-      setInviteForm(f => ({ ...f, [k]: e.target.value }))
-
   const [teamName, setTeamName] = useState('')
 
   const copyText = useCallback((text: string, key: string) => {
@@ -100,28 +92,10 @@ export default function EquipeClient({
     }
   }, [invitations.length, router])
 
-  const createInvite = async () => {
-    setLoading('invite')
-    const res = await fetch('/api/equipe', {
-      method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({
-        role:       inviteForm.role,
-        first_name: inviteForm.first_name.trim(),
-        last_name:  inviteForm.last_name.trim(),
-        email:      inviteForm.email.trim(),
-      }),
-    })
-    const json = await res.json()
-    setLoading(null)
-    if (res.ok) {
-      setInvitations(prev => [json.data, ...prev])
-      setShowInvite(false)
-      setInviteForm(f => ({ ...f, first_name: '', last_name: '', email: '' }))
-      if (json.email_sent) setEmailSent(json.data.id)
-    } else {
-      alert(json.error)
-    }
+  const handleInvited = (invitation: InvitationResult, emailSent: boolean) => {
+    setInvitations(prev => [invitation, ...prev])
+    setShowInvite(false)
+    if (emailSent) setEmailSent(invitation.id)
   }
 
   const patchMember = async (memberId: string, fields: { role?: OrgRole; status?: 'actif' | 'inactif' }) => {
@@ -625,49 +599,11 @@ export default function EquipeClient({
               <h3 className="font-extrabold text-[#0B0B0F]">Inviter un membre</h3>
               <CloseButton onClick={() => setShowInvite(false)} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
             </div>
-
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="label">Prénom</label>
-                  <input type="text" className="input" placeholder="Samuel" value={inviteForm.first_name} onChange={setField('first_name')} autoFocus />
-                </div>
-                <div>
-                  <label className="label">Nom</label>
-                  <input type="text" className="input" placeholder="Martin" value={inviteForm.last_name} onChange={setField('last_name')} />
-                </div>
-              </div>
-
-              <div>
-                <label className="label">Email</label>
-                <input type="email" className="input" placeholder="samuel@exemple.com" value={inviteForm.email} onChange={setField('email')} />
-              </div>
-
-              <div>
-                <label className="label">Rôle</label>
-                <select value={inviteForm.role} onChange={setField('role')} className="input">
-                  {myManageableRoles.map(r => (
-                    <option key={r} value={r}>{roleLabel(r).label} — {roleLabel(r).desc}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 bg-blue-50 border border-blue-100 rounded-xl px-3 py-2.5 text-xs text-blue-700">
-              <Mail className="w-3.5 h-3.5 flex-shrink-0" />
-              Un email d'invitation sera envoyé avec un lien valide 7 jours
-            </div>
-
-            <div className="flex gap-3">
-              <SecondaryButton onClick={() => setShowInvite(false)} className="flex-1 justify-center">Annuler</SecondaryButton>
-              <PrimaryButton
-                onClick={createInvite}
-                disabled={loading === 'invite' || !inviteForm.first_name || !inviteForm.last_name || !inviteForm.email}
-                className="flex-1 justify-center"
-              >
-                {loading === 'invite' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Mail className="w-3.5 h-3.5" /> Envoyer l'invitation</>}
-              </PrimaryButton>
-            </div>
+            <InviteMemberForm
+              manageableRoles={myManageableRoles}
+              onCancel={() => setShowInvite(false)}
+              onInvited={handleInvited}
+            />
         </ModalShell>
       )}
     </div>

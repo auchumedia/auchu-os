@@ -56,13 +56,18 @@ async function fetchOrgMemberCount(supabase: SupabaseClient, ctx: OrgCtx): Promi
 //     Betrics/Moi ne remonte jamais dans le tableau de bord AuchuMedia —
 //     tant qu'aucune ligne réelle n'existe (migrations pas encore
 //     appliquées), aucun filtre n'est posé, comportement inchangé.
-async function fetchThirteenMonthRevenue(supabase: SupabaseClient, ownerId: string, now: Date, workspace: Workspace) {
+//
+// Année civile (janvier → décembre) de l'année du mois affiché, pas une
+// fenêtre glissante de 12 mois — les mois futurs restent à 0 (barre grise
+// minimale, cf. RevenueChartCard) plutôt que de ne pas apparaître.
+async function fetchCalendarYearRevenue(supabase: SupabaseClient, ownerId: string, now: Date, workspace: Workspace) {
+  const year = now.getFullYear()
   const months: { key: string; label: string; start: Date; end: Date }[] = []
-  for (let i = 12; i >= 0; i--) {
-    const start = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    const end   = new Date(now.getFullYear(), now.getMonth() - i + 1, 1)
+  for (let m = 0; m < 12; m++) {
+    const start = new Date(year, m, 1)
+    const end   = new Date(year, m + 1, 1)
     months.push({
-      key: `${start.getFullYear()}-${start.getMonth()}`,
+      key: `${year}-${m}`,
       label: start.toLocaleDateString('fr-CA', { month: 'short' }).replace('.', ''),
       start, end,
     })
@@ -87,7 +92,11 @@ async function fetchThirteenMonthRevenue(supabase: SupabaseClient, ownerId: stri
     if (totals.has(key)) totals.set(key, (totals.get(key) ?? 0) + Number(row.amount))
   }
 
-  return months.map(m => ({ label: capitalize(m.label), amount: totals.get(m.key) ?? 0 }))
+  return {
+    year,
+    currentMonthIndex: now.getMonth(),
+    data: months.map(m => ({ label: capitalize(m.label), amount: totals.get(m.key) ?? 0 })),
+  }
 }
 
 function capitalize(s: string) { return s.charAt(0).toUpperCase() + s.slice(1) }
@@ -166,11 +175,11 @@ export default async function DashboardPage() {
 
   // ── Données financières : calculées UNIQUEMENT si owner (jamais pour un
   //    autre rôle, ni dans une variable, ni dans une prop) — cf. canViewFinance.
-  let thirteenMonthRevenue: { label: string; amount: number }[] | undefined
+  let yearRevenue: { year: number; currentMonthIndex: number; data: { label: string; amount: number }[] } | undefined
   let thisMonth: { revenue: number; expenses: number; profit: number } | undefined
   if (ctx.isOwner) {
-    [thirteenMonthRevenue, thisMonth] = await Promise.all([
-      fetchThirteenMonthRevenue(supabase, ownerId, now, zones.agency),
+    [yearRevenue, thisMonth] = await Promise.all([
+      fetchCalendarYearRevenue(supabase, ownerId, now, zones.agency),
       fetchThisMonthFinance(supabase, ownerId, now, zones.agency),
     ])
   }
@@ -191,7 +200,7 @@ export default async function DashboardPage() {
         subtitle={subtitle}
         monthLabel={monthLabelFr(now)}
         deliverableRows={deliverables.rows}
-        thirteenMonthRevenue={thirteenMonthRevenue}
+        yearRevenue={yearRevenue}
         thisMonth={thisMonth}
         teamMembers={teamMembers}
         isOwner={ctx.isOwner}

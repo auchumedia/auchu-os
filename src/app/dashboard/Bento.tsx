@@ -1,10 +1,11 @@
 import Link from 'next/link'
-import { ArrowUpRight, UserPlus } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 import { cn, formatCurrency, avatarSolidColorFromName, getInitials } from '@/lib/utils'
-import { roleLabel } from '@/lib/roles'
+import { roleLabel, manageableRoles } from '@/lib/roles'
 import type { OrgRole } from '@/types'
 import ThisMonthCard from './ThisMonthCard'
 import DeliverablesCard from './DeliverablesCard'
+import InviteMemberButton from '@/components/team/InviteMemberButton'
 
 export interface BentoDeliverableRow {
   id: string
@@ -58,8 +59,8 @@ const STATUS_STYLES: Record<string, { label: string; bg: string; fg: string }> =
 // donnée, ni le composant).
 //
 // Grille 12 colonnes (une seule sous md) : Livrables (8) + Équipe (4) ;
-// Finances (4) + Revenus · 13 mois (8). "Cette semaine" (tâches), le
-// mini-calendrier et "Clients en retard" vivent désormais ailleurs —
+// Finances (4) + Revenus de l'année civile (8). "Cette semaine" (tâches),
+// le mini-calendrier et "Clients en retard" vivent désormais ailleurs —
 // fusionnés dans la carte "À faire maintenant" (ToDoSection.tsx) pour les
 // deux premiers, retiré pour le troisième (redondant avec le retard déjà
 // visible dans Livrables du mois). CalendarCard et WeekTasksCard restent
@@ -69,7 +70,7 @@ const STATUS_STYLES: Record<string, { label: string; bg: string; fg: string }> =
 export default function Bento({
   orgName, subtitle, monthLabel,
   deliverableRows,
-  thirteenMonthRevenue,
+  yearRevenue,
   thisMonth,
   teamMembers,
   isOwner,
@@ -78,7 +79,7 @@ export default function Bento({
   subtitle: string
   monthLabel: string
   deliverableRows: BentoDeliverableRow[]
-  thirteenMonthRevenue?: { label: string; amount: number }[]
+  yearRevenue?: { year: number; currentMonthIndex: number; data: { label: string; amount: number }[] }
   thisMonth?: { revenue: number; expenses: number; profit: number }
   teamMembers?: BentoTeamMember[]
   isOwner: boolean
@@ -101,7 +102,14 @@ export default function Bento({
           <ThisMonthCard revenue={thisMonth.revenue} expenses={thisMonth.expenses} profit={thisMonth.profit} />
         )}
 
-        {thirteenMonthRevenue && <RevenueChartCard data={thirteenMonthRevenue} className="md:col-span-8" />}
+        {yearRevenue && (
+          <RevenueChartCard
+            data={yearRevenue.data}
+            title={`Revenus · ${yearRevenue.year}`}
+            currentIndex={yearRevenue.currentMonthIndex}
+            className="md:col-span-8"
+          />
+        )}
       </div>
     </div>
   )
@@ -110,20 +118,33 @@ export default function Bento({
 // `className` : chaque appelant contrôle son propre placement dans sa grille
 // (col-span-8 sur la grille 12 colonnes de l'agence ; aucune classe — donc
 // span par défaut — sur la grille 3 colonnes du tableau de bord "Moi",
-// BentoGoal.tsx, inchangée). Le titre ("Revenus · N mois") se déduit de la
-// longueur de `data` : 6 mois pour Moi, 13 pour l'agence, sans dupliquer ce
-// composant.
-export function RevenueChartCard({ data, className }: { data: { label: string; amount: number }[]; className?: string }) {
+// BentoGoal.tsx, inchangée). `title`/`currentIndex` : optionnels, pour ne
+// pas dupliquer ce composant entre les deux usages —
+//   - Moi (BentoGoal.tsx) : fenêtre glissante de 6 mois, aucun des deux
+//     prop fourni → titre par défaut "Revenus · 6 mois", mois courant =
+//     dernière barre (comportement inchangé).
+//   - Agence (dashboard/page.tsx) : année civile janvier→décembre, les deux
+//     fournis explicitement → titre "Revenus · {année}", mois courant =
+//     l'index réel du mois (pas forcément la dernière barre).
+export function RevenueChartCard({
+  data, className, title, currentIndex,
+}: {
+  data: { label: string; amount: number }[]
+  className?: string
+  title?: string
+  currentIndex?: number
+}) {
   const max = Math.max(1, ...data.map(d => d.amount))
   const total = data.reduce((s, d) => s + d.amount, 0)
   const best = data.reduce((b, d) => (d.amount > b.amount ? d : b), data[0])
-  const isCurrentMonth = (i: number) => i === data.length - 1
+  const activeIndex = currentIndex ?? data.length - 1
+  const isCurrentMonth = (i: number) => i === activeIndex
 
   return (
     <article className={cn('bg-white rounded-[32px] p-6 flex flex-col gap-3.5', className)}>
       <div className="flex justify-between items-start gap-2">
         <div>
-          <p className="text-[14px] font-semibold text-gray-500">Revenus · {data.length} mois</p>
+          <p className="text-[14px] font-semibold text-gray-500">{title ?? `Revenus · ${data.length} mois`}</p>
           <p className="text-[28px] font-extrabold text-[#0B0B0F] tracking-tight mt-0.5">{formatCurrency(total)}</p>
           {best && best.amount > 0 && (
             <p className="text-[12.5px] font-bold text-emerald-700">{best.label} · meilleur mois</p>
@@ -231,15 +252,7 @@ function TeamCard({ members, isOwner }: { members: BentoTeamMember[]; isOwner: b
     <article className="md:col-span-4 bg-white rounded-[32px] p-6 flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2 mb-2">
         <p className="text-[20px] font-extrabold text-[#0B0B0F]">Équipe</p>
-        {isOwner && (
-          <Link
-            href="/dashboard/equipe"
-            className="inline-flex items-center gap-1.5 text-xs font-bold bg-[#F0F1F3] hover:bg-gray-200 text-[#0B0B0F] rounded-full px-3 py-1.5 transition-colors flex-shrink-0"
-          >
-            <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-            Inviter
-          </Link>
-        )}
+        {isOwner && <InviteMemberButton manageableRoles={manageableRoles('owner')} />}
       </div>
       {members.length === 0 ? (
         <p className="text-sm text-gray-400 py-4 text-center">Aucun membre pour l'instant.</p>
