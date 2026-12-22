@@ -51,6 +51,23 @@ function getWeekStart(d: Date): Date {
   return date
 }
 
+// ── Vue agenda (mobile, < md) ─────────────────────────────────────────────
+// Remplace la grille 7 colonnes, illisible sous ~400px — liste groupée par
+// jour, ne retient que les jours avec au moins un événement + aujourd'hui
+// (toujours visible, même vide, pour pouvoir y ajouter un événement).
+function agendaDayLabel(dateStr: string): string {
+  const d = new Date(dateStr + 'T12:00:00')
+  const dow = (d.getDay() + 6) % 7
+  return `${DAYS_FR[dow]} ${d.getDate()} ${MONTHS_FR[d.getMonth()].slice(0, 3)}`
+}
+
+function buildAgendaDays(dateStrs: (string | null)[], eventsMap: Record<string, CalEvent[]>, todayISO: string) {
+  return dateStrs
+    .filter((d): d is string => !!d)
+    .map(dateStr => ({ dateStr, events: eventsMap[dateStr] ?? [], isToday: dateStr === todayISO }))
+    .filter(d => d.events.length > 0 || d.isToday)
+}
+
 function getMonthCells(year: number, month: number): (string | null)[] {
   const firstDow    = (new Date(year, month, 1).getDay() + 6) % 7
   const daysInMonth = new Date(year, month + 1, 0).getDate()
@@ -289,7 +306,13 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
       ) : view === 'month' ? (
 
         /* ── Month view ─────────────────────────────────────────────────── */
-        <BentoCard className="p-0 overflow-hidden">
+        <>
+        <div className="md:hidden space-y-3">
+          {buildAgendaDays(monthCells, eventsMap, todayISO).map(d => (
+            <AgendaDayCard key={d.dateStr} dateStr={d.dateStr} events={d.events} isToday={d.isToday} onAdd={openModal} onDeleteEvent={handleDelete} />
+          ))}
+        </div>
+        <BentoCard className="hidden md:block p-0 overflow-hidden">
           {/* Day headers */}
           <div className="grid grid-cols-7 border-b border-[#ECEEF1]">
             {DAYS_FR.map(d => (
@@ -350,11 +373,18 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
             })}
           </div>
         </BentoCard>
+        </>
 
       ) : (
 
         /* ── Week view ──────────────────────────────────────────────────── */
-        <div className="grid grid-cols-7 gap-2">
+        <>
+        <div className="md:hidden space-y-3">
+          {buildAgendaDays(weekDays, eventsMap, todayISO).map(d => (
+            <AgendaDayCard key={d.dateStr} dateStr={d.dateStr} events={d.events} isToday={d.isToday} onAdd={openModal} onDeleteEvent={handleDelete} />
+          ))}
+        </div>
+        <div className="hidden md:grid grid-cols-7 gap-2">
           {weekDays.map((dateStr, i) => {
             const dayEvents = eventsMap[dateStr] ?? []
             const isToday   = dateStr === todayISO
@@ -406,6 +436,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
             )
           })}
         </div>
+        </>
       )}
 
       {/* ── Modal création ────────────────────────────────────────────────── */}
@@ -502,5 +533,74 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
         </ModalShell>
       )}
     </div>
+  )
+}
+
+// ─── Carte agenda (mobile, < md) ──────────────────────────────────────────
+
+function AgendaDayCard({
+  dateStr, events, isToday, onAdd, onDeleteEvent,
+}: {
+  dateStr: string
+  events: CalEvent[]
+  isToday: boolean
+  onAdd: (dateStr: string) => void
+  onDeleteEvent: (id: string) => void
+}) {
+  return (
+    <BentoCard className="p-0 overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-[#ECEEF1]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className={cn(
+            'w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0',
+            isToday ? 'bg-[#0B0B0F] text-white' : 'bg-[#F0F1F3] text-[#0B0B0F]'
+          )}>
+            {parseInt(dateStr.slice(8))}
+          </span>
+          <p className="text-sm font-bold text-[#0B0B0F] truncate">
+            {agendaDayLabel(dateStr)}
+            {isToday && <span className="ml-1.5 text-[11px] font-medium text-gray-400">Aujourd'hui</span>}
+          </p>
+        </div>
+        <button
+          onClick={() => onAdd(dateStr)}
+          aria-label="Ajouter un événement"
+          className="w-11 h-11 flex items-center justify-center rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors flex-shrink-0"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+      </div>
+      {events.length === 0 ? (
+        <p className="text-xs text-gray-400 px-4 py-3">Aucun événement</p>
+      ) : (
+        <div className="divide-y divide-[#ECEEF1]">
+          {events.map(e => {
+            const cfg = TYPE_CFG[e.type]
+            return (
+              <div key={e.id} className="flex items-center gap-2.5 px-4 py-2.5">
+                <div className={cn('w-2 h-2 rounded-full flex-shrink-0', cfg.dot)} />
+                <div className="flex-1 min-w-0">
+                  <p className={cn('text-sm font-medium truncate', cfg.text)}>{e.title}</p>
+                  {(e.clientName || e.userName) && (
+                    <p className="text-xs text-gray-400 truncate">
+                      {[e.clientName, e.userName].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                </div>
+                {e.source === 'calendar' && (
+                  <button
+                    onClick={() => onDeleteEvent(e.id)}
+                    aria-label="Supprimer cet événement"
+                    className="w-9 h-9 flex items-center justify-center rounded-full text-gray-300 hover:text-red-400 hover:bg-red-50 transition-colors flex-shrink-0"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </BentoCard>
   )
 }

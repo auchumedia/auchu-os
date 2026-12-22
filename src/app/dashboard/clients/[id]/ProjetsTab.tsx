@@ -354,6 +354,22 @@ export default function ProjetsTab({
     ? { background: '#dbeafe', color: '#1e40af' }
     : { background: '#fff1f0', color: '#f95640' }
 
+  // Vue agenda (mobile, < md) — remplace la grille 7 colonnes, illisible
+  // sous ~400px : ne retient que les jours avec événement/contenu + aujourd'hui.
+  const agendaDays = Array.from({ length: daysInMonth }, (_, i) => i + 1)
+    .map(d => ({
+      day: d,
+      dayEvents: eventsByDay[d] ?? [],
+      dayContent: contentByDay[d] ?? [],
+      isToday: isThisMonth && d === now.getDate(),
+    }))
+    .filter(d => d.dayEvents.length > 0 || d.dayContent.length > 0 || d.isToday)
+
+  function agendaDayLabel(day: number): string {
+    const dow = (new Date(year, month, day).getDay() + 6) % 7
+    return `${DAYS_FR[dow]} ${day} ${MONTHS_FR[month].slice(0, 3)}`
+  }
+
   return (
     <div className="relative space-y-6 font-manrope">
 
@@ -485,7 +501,66 @@ export default function ProjetsTab({
           )}
         </div>
 
-        <BentoCard className="p-0 overflow-hidden">
+        <div className="md:hidden space-y-3">
+          {agendaDays.length === 0 ? (
+            <EmptyState description="Aucun événement ce mois-ci" />
+          ) : agendaDays.map(d => (
+            <BentoCard key={d.day} className="p-0 overflow-hidden">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[#ECEEF1]">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className={cn('w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0', d.isToday ? 'text-white' : 'bg-[#F0F1F3] text-[#0B0B0F]')}
+                    style={d.isToday ? { background: isTournage ? '#3b82f6' : '#f95640' } : undefined}
+                  >
+                    {d.day}
+                  </span>
+                  <p className="text-sm font-bold text-[#0B0B0F] truncate">
+                    {agendaDayLabel(d.day)}
+                    {d.isToday && <span className="ml-1.5 text-[11px] font-medium text-gray-400">Aujourd'hui</span>}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowAddEvent(true)}
+                  aria-label="Ajouter un événement"
+                  className="w-11 h-11 flex items-center justify-center rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors flex-shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="divide-y divide-[#ECEEF1]">
+                {d.dayEvents.map(ev => (
+                  <div key={ev.id} className="flex items-center gap-2.5 px-4 py-2.5">
+                    <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: eventBgStyle.color }} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate" style={{ color: eventBgStyle.color }}>{ev.title}</p>
+                      {(ev.location || ev.participants?.length) && (
+                        <p className="text-xs text-gray-400 truncate">{ev.location ?? ev.participants?.join(', ')}</p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => deleteEvent(ev.id)}
+                      aria-label="Supprimer cet événement"
+                      className="w-9 h-9 flex items-center justify-center rounded-full text-gray-300 hover:text-red-400 hover:bg-red-50 transition-colors flex-shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+                {d.dayContent.map(c => (
+                  <div key={c.id} className="flex items-center gap-2.5 px-4 py-2.5">
+                    <div className="w-2 h-2 rounded-full flex-shrink-0 bg-pink-400" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate text-[#be185d]">{c.title}</p>
+                      <p className="text-xs text-gray-400 truncate">{PLATFORM_LABELS[c.platform] ?? c.platform}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </BentoCard>
+          ))}
+        </div>
+
+        <BentoCard className="hidden md:block p-0 overflow-hidden">
           <div className="grid grid-cols-7 border-b border-[#ECEEF1]">
             {DAYS_FR.map(d => (
               <div key={d} className="py-2 text-center text-xs font-medium text-gray-400 uppercase tracking-wide">
