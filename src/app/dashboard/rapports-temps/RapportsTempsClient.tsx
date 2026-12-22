@@ -3,6 +3,10 @@
 import { useMemo, useState } from 'react'
 import { Clock, Users, Briefcase, ListTodo, Download } from 'lucide-react'
 import { cn, formatDuration, secondsToHours } from '@/lib/utils'
+import BentoCard from '@/components/ui/BentoCard'
+import PillTabs from '@/components/ui/PillTabs'
+import StatPill from '@/components/ui/StatPill'
+import { SecondaryButton } from '@/components/ui/Button'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -153,25 +157,18 @@ export default function RapportsTempsClient({ entries, members, clients }: Props
   return (
     <div className="space-y-6">
       {/* Filters */}
-      <div className="card space-y-4">
-        <div className="flex items-center gap-2 flex-wrap">
-          {PERIODS.map(p => (
-            <button
-              key={p.id}
-              onClick={() => setPeriod(p.id)}
-              className={cn(
-                'px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors',
-                period === p.id ? 'bg-auchu-500 text-white border-auchu-500' : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300'
-              )}
-            >
-              {p.label}
-            </button>
-          ))}
-          <div className="flex-1" />
-          <button onClick={exportCsv} className="btn-secondary text-xs py-1.5 gap-1.5">
+      <BentoCard className="space-y-4">
+        <div className="flex items-center gap-2 flex-wrap justify-between">
+          <PillTabs
+            aria-label="Période du rapport"
+            active={period}
+            onChange={key => setPeriod(key as Period)}
+            items={PERIODS.map(p => ({ key: p.id, label: p.label }))}
+          />
+          <SecondaryButton onClick={exportCsv}>
             <Download className="w-3.5 h-3.5" />
             Export CSV
-          </button>
+          </SecondaryButton>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <div>
@@ -189,18 +186,14 @@ export default function RapportsTempsClient({ entries, members, clients }: Props
             </select>
           </div>
         </div>
-      </div>
+      </BentoCard>
 
       {/* Total */}
-      <div className="card flex items-center gap-3 p-5">
-        <div className="p-2 rounded-lg text-auchu-600 bg-auchu-50">
-          <Clock className="w-4 h-4" />
-        </div>
-        <div>
-          <p className="text-xs text-gray-500 font-medium">Temps total (période + filtres sélectionnés)</p>
-          <p className="text-xl font-semibold text-gray-900 mt-0.5">{formatDuration(totalSeconds)}</p>
-        </div>
-      </div>
+      <StatPill
+        icon={Clock}
+        value={formatDuration(totalSeconds)}
+        label="Temps total (période + filtres sélectionnés)"
+      />
 
       {/* Par membre */}
       <ReportTable
@@ -240,10 +233,10 @@ function ReportTable({
   title: string; icon: React.ElementType; headers: string[]; rows: (string | number)[][]; empty: string
 }) {
   return (
-    <div className="card p-0 overflow-hidden">
-      <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
+    <BentoCard className="p-0 overflow-hidden">
+      <div className="flex items-center gap-2 px-5 py-4 border-b border-[#ECEEF1]">
         <Icon className="w-4 h-4 text-gray-400" />
-        <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+        <h3 className="text-sm font-extrabold text-[#0B0B0F]">{title}</h3>
       </div>
       {rows.length === 0 ? (
         <div className="text-center py-10">
@@ -282,6 +275,6 @@ function ReportTable({
           </table>
         </div>
       )}
-    </div>
+    </BentoCard>
   )
 }

@@ -18,8 +18,8 @@ export default function ActiveTimerBanner() {
 
   return (
     <div className={cn(
-      'flex items-center justify-between gap-3 text-white rounded-xl px-4 py-3 flex-wrap mb-6',
-      isPaused ? 'bg-amber-500' : 'bg-auchu-600'
+      'flex items-center justify-between gap-3 text-white rounded-[24px] px-4 py-3 flex-wrap mb-6',
+      isPaused ? 'bg-amber-500' : 'bg-[#0B0B0F]'
     )}>
       <div className="flex items-center gap-2 min-w-0">
         {isPaused ? (
@@ -49,7 +49,7 @@ export default function ActiveTimerBanner() {
           <button
             onClick={resume}
             disabled={busy}
-            className="flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 rounded-lg px-3 py-1.5 transition-colors disabled:opacity-60"
+            className="flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 rounded-full px-3 py-1.5 transition-colors disabled:opacity-60"
           >
             <Play className="w-3 h-3 fill-current" />
             Reprendre
@@ -58,7 +58,7 @@ export default function ActiveTimerBanner() {
           <button
             onClick={pause}
             disabled={busy}
-            className="flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 rounded-lg px-3 py-1.5 transition-colors disabled:opacity-60"
+            className="flex items-center gap-1.5 text-xs font-semibold bg-white/15 hover:bg-white/25 rounded-full px-3 py-1.5 transition-colors disabled:opacity-60"
           >
             <Pause className="w-3 h-3" />
             Pause

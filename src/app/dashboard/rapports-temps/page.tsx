@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { redirect }      from 'next/navigation'
 import RapportsTempsClient from './RapportsTempsClient'
+import PageHeader from '@/components/ui/PageHeader'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Rapports temps' }
@@ -95,10 +96,7 @@ export default async function RapportsTempsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="page-title">Rapports temps</h1>
-        <p className="page-subtitle">Temps tracké par l'équipe, par membre, contact et tâche</p>
-      </div>
+      <PageHeader title={<>Rapports de <b>temps</b></>} subtitle="Temps tracké par l'équipe, par membre, contact et tâche" />
       <RapportsTempsClient
         entries={entries}
         members={members}
