@@ -10,13 +10,12 @@ import type { Workspace } from '@/lib/workspaces'
 // (comportement identique pour les autres rôles et tant que les migrations
 // ne sont pas appliquées — cf. src/lib/workspaces.ts, ctx.ready).
 export default function Header({
-  orgName, userName, avatarUrl, workspaces, currentWorkspaceId, showSwitcher,
+  orgName, userName, avatarUrl, workspaces, showSwitcher,
 }: {
   orgName: string
   userName: string
   avatarUrl?: string | null
   workspaces?: Workspace[]
-  currentWorkspaceId?: string
   showSwitcher?: boolean
 }) {
   const firstName = userName.split(' ')[0].split('@')[0]
@@ -24,8 +23,8 @@ export default function Header({
 
   return (
     <header className="font-manrope flex flex-wrap items-center justify-between gap-4">
-      {showSwitcher && workspaces && currentWorkspaceId ? (
-        <WorkspaceSwitcher workspaces={workspaces} currentId={currentWorkspaceId} />
+      {showSwitcher && workspaces && workspaces.length > 1 ? (
+        <WorkspaceSwitcher workspaces={workspaces} />
       ) : (
         <div role="tablist" aria-label="Espaces de travail" className="bg-white rounded-full p-1.5 flex gap-1">
           <span

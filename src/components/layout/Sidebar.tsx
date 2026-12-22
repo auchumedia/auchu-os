@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { LogOut } from 'lucide-react'
-import { buildNavSections, WORKSPACE_DEPENDENT_HREFS } from '@/lib/nav'
+import { buildNavSections } from '@/lib/nav'
 import { roleLabel } from '@/lib/roles'
 import type { OrgRole } from '@/types'
 import type { WorkspaceKind } from '@/lib/workspaces'
@@ -58,19 +58,15 @@ export default function Sidebar({
       <nav aria-label="Navigation" className="bg-white rounded-[40px] p-2.5 flex flex-col items-center gap-2 shadow-sm">
         {allItems.map((item) => {
           const Icon = item.icon
+          // Exact pour la racine d'une zone (/dashboard ou /moi) — sinon
+          // "Tableau de bord" resterait actif sur toutes les sous-pages
+          // (pathname.startsWith('/moi') matcherait aussi /moi/mes-taches).
           const isActive =
-            item.href === '/dashboard'
-              ? pathname === '/dashboard'
+            item.href === '/dashboard' || item.href === '/moi'
+              ? pathname === item.href
               : pathname.startsWith(item.href)
-          // Rechargement complet (<a>, pas <Link>) pour les pages dont le
-          // contenu dépend de l'espace actif — cf. WORKSPACE_DEPENDENT_HREFS
-          // (src/lib/nav.ts). La navigation douce de Next.js peut réutiliser
-          // le rendu d'un autre espace malgré prefetch={false}/staleTimes=0
-          // (cache du routeur client, hors de notre contrôle) — incident du
-          // 2026-12-22. Un <a> garantit un document entièrement neuf.
-          const Tag: any = WORKSPACE_DEPENDENT_HREFS.has(item.href) ? 'a' : Link
           return (
-            <Tag
+            <Link
               key={item.href}
               href={item.href}
               aria-label={item.label}
@@ -82,7 +78,7 @@ export default function Sidebar({
             >
               <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
               <SidebarTooltip label={item.label} />
-            </Tag>
+            </Link>
           )
         })}
       </nav>

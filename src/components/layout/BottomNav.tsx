@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { MoreHorizontal, LogOut } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { buildNavSections, WORKSPACE_DEPENDENT_HREFS } from '@/lib/nav'
+import { buildNavSections } from '@/lib/nav'
 import type { OrgRole } from '@/types'
 import type { WorkspaceKind } from '@/lib/workspaces'
 import CloseButton from '@/components/ui/CloseButton'
@@ -34,31 +34,25 @@ export default function BottomNav({ role = 'owner', workspaceKind = 'agency' }: 
   const menuItems = sections.filter(s => s.key !== 'principal').flatMap(s => s.items)
 
   const isActive = (href: string) =>
-    href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(href)
+    href === '/dashboard' || href === '/moi' ? pathname === href : pathname.startsWith(href)
 
   return (
     <>
       {/* Bottom bar — pilule noire flottante, même esprit que la sidebar desktop */}
       <nav className="fixed bottom-3 left-3 right-3 z-40 flex md:hidden bg-ink rounded-3xl shadow-xl px-1.5 py-1.5 safe-area-inset-bottom">
-        {barItems.map(({ href, icon: Icon, label }) => {
-          // Rechargement complet pour les pages dont le contenu dépend de
-          // l'espace actif — cf. WORKSPACE_DEPENDENT_HREFS (src/lib/nav.ts)
-          // et l'incident du 2026-12-22.
-          const Tag: any = WORKSPACE_DEPENDENT_HREFS.has(href) ? 'a' : Link
-          return (
-            <Tag
-              key={href}
-              href={href}
-              className={cn(
-                'flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[52px] rounded-2xl text-[10px] font-medium transition-colors',
-                isActive(href) ? 'bg-auchu-500 text-white' : 'text-gray-400'
-              )}
-            >
-              <Icon className="w-5 h-5" />
-              <span className="text-center leading-tight px-0.5">{label}</span>
-            </Tag>
-          )
-        })}
+        {barItems.map(({ href, icon: Icon, label }) => (
+          <Link
+            key={href}
+            href={href}
+            className={cn(
+              'flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[52px] rounded-2xl text-[10px] font-medium transition-colors',
+              isActive(href) ? 'bg-auchu-500 text-white' : 'text-gray-400'
+            )}
+          >
+            <Icon className="w-5 h-5" />
+            <span className="text-center leading-tight px-0.5">{label}</span>
+          </Link>
+        ))}
 
         {/* Menu button */}
         {menuItems.length > 0 && (
@@ -88,25 +82,22 @@ export default function BottomNav({ role = 'owner', workspaceKind = 'agency' }: 
               <CloseButton onClick={() => setOpen(false)} iconClassName="w-4 h-4 text-gray-500" />
             </div>
             <div className="p-3 space-y-1">
-              {menuItems.map(({ href, icon: Icon, label }) => {
-                const Tag: any = WORKSPACE_DEPENDENT_HREFS.has(href) ? 'a' : Link
-                return (
-                  <Tag
-                    key={href}
-                    href={href}
-                    onClick={() => setOpen(false)}
-                    className={cn(
-                      'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors',
-                      isActive(href)
-                        ? 'bg-auchu-50 text-auchu-700'
-                        : 'text-gray-700 hover:bg-gray-50'
-                    )}
-                  >
-                    <Icon className="w-4.5 h-4.5 w-[18px] h-[18px]" />
-                    {label}
-                  </Tag>
-                )
-              })}
+              {menuItems.map(({ href, icon: Icon, label }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setOpen(false)}
+                  className={cn(
+                    'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors',
+                    isActive(href)
+                      ? 'bg-auchu-50 text-auchu-700'
+                      : 'text-gray-700 hover:bg-gray-50'
+                  )}
+                >
+                  <Icon className="w-4.5 h-4.5 w-[18px] h-[18px]" />
+                  {label}
+                </Link>
+              ))}
               <button
                 onClick={handleLogout}
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 transition-colors"

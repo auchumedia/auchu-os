@@ -1,64 +1,43 @@
 'use client'
 
-import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { cn, getInitials } from '@/lib/utils'
 import type { Workspace } from '@/lib/workspaces'
-import { WORKSPACE_COOKIE } from '@/lib/workspaces'
+
+const ZONE_HREF = { agency: '/dashboard', personal: '/moi' } as const
 
 // Pastilles d'espace cliquables — owner seulement (cf. Header.tsx, qui ne
-// rend ce composant que si showSwitcher === true). Le cookie n'est qu'une
-// préférence d'affichage, jamais une frontière de sécurité (RLS inchangée,
-// cf. migrations 059/060) — pas besoin de passer par une route API.
-//
-// Rechargement complet du document (window.location.assign), PAS
-// router.refresh() : la navigation douce de Next.js peut réutiliser le
-// rendu d'un autre espace malgré prefetch={false}/staleTimes=0 côté config
-// (cache du routeur client, hors de notre contrôle — incident du
-// 2026-12-22). Un rechargement complet relit systématiquement le cookie
-// côté serveur sans traverser aucun cache client.
-export default function WorkspaceSwitcher({
-  workspaces, currentId,
-}: {
-  workspaces: Workspace[]
-  currentId: string
-}) {
-  const [pendingId, setPendingId] = useState<string | null>(null)
-  const isPending = pendingId !== null
-
-  function pick(id: string) {
-    if (id === currentId || isPending) return
-    setPendingId(id)
-    document.cookie = `${WORKSPACE_COOKIE}=${id}; path=/; max-age=31536000; samesite=lax`
-    window.location.assign(window.location.pathname)
-  }
+// rend ce composant que si showSwitcher === true). Juste deux zones d'URL
+// distinctes (/dashboard, /moi, cf. docs/workspaces-plan.md "Option A") :
+// un <Link> Next normal suffit désormais, chaque zone résout son propre
+// espace depuis l'URL elle-même côté serveur, plus aucun cookie à écrire ni
+// de rechargement complet du document à forcer.
+export default function WorkspaceSwitcher({ workspaces }: { workspaces: Workspace[] }) {
+  const pathname = usePathname()
+  const activeZone: 'agency' | 'personal' = pathname.startsWith('/moi') ? 'personal' : 'agency'
 
   return (
     <div
       role="tablist"
       aria-label="Espaces de travail"
-      aria-busy={isPending}
-      className={cn('bg-white rounded-full p-1.5 flex gap-1 flex-wrap transition-opacity', isPending && 'opacity-60')}
+      className="bg-white rounded-full p-1.5 flex gap-1 flex-wrap"
     >
       {workspaces.map(w => {
-        const active = w.id === currentId
-        const loadingThisOne = isPending && pendingId === w.id
+        const zone = w.kind === 'personal' ? 'personal' : 'agency'
+        const active = zone === activeZone
         return (
-          <button
+          <Link
             key={w.id}
-            type="button"
+            href={ZONE_HREF[zone]}
             role="tab"
             aria-selected={active}
-            disabled={isPending}
-            onClick={() => pick(w.id)}
             className={cn(
-              'rounded-full pl-2 pr-4 py-2 text-sm font-bold flex items-center gap-2 transition-colors disabled:cursor-wait',
+              'rounded-full pl-2 pr-4 py-2 text-sm font-bold flex items-center gap-2 transition-colors',
               active ? 'bg-[#0B0B0F] text-white' : 'text-gray-500 hover:bg-gray-100'
             )}
           >
-            {loadingThisOne ? (
-              <Loader2 className="w-6 h-6 p-1 animate-spin flex-shrink-0" aria-hidden="true" />
-            ) : w.logo_url ? (
+            {w.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={w.logo_url} alt="" className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
             ) : (
@@ -70,7 +49,7 @@ export default function WorkspaceSwitcher({
               </span>
             )}
             {w.name}
-          </button>
+          </Link>
         )
       })}
     </div>
