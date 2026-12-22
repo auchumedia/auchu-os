@@ -17,7 +17,7 @@ import { computeClientDeliverables, contentPieceMonth, monthKeyFromDate, monthKe
 import BentoCard from '@/components/ui/BentoCard'
 import EmptyState from '@/components/ui/EmptyState'
 import PillTabs from '@/components/ui/PillTabs'
-import { PrimaryButton } from '@/components/ui/Button'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -723,14 +723,16 @@ function ContentPanel({
   }
 
   return (
-    <div className="fixed inset-0 bg-white z-50 flex flex-col">
+    <div className="fixed inset-0 bg-[#F0F1F3] z-50 flex flex-col font-manrope">
       {/* Top bar */}
-      <div className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-gray-100 flex-shrink-0">
+      <div className="flex items-center justify-between px-4 sm:px-8 py-4 bg-white border-b border-[#ECEEF1] flex-shrink-0">
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <span className={cn('badge text-xs', PLATFORM_COLORS[item.platform] ?? 'badge-gray')}>
             {PLATFORM_LABELS[item.platform] ?? item.platform}
           </span>
-          <span className="text-xs text-gray-400">{TYPE_LABELS[item.type] ?? item.type}</span>
+          <span className={cn('badge text-xs', TYPE_PILL[item.type] ?? 'badge-gray')}>
+            {TYPE_LABELS[item.type] ?? item.type}
+          </span>
           <span className={cn(
             'text-xs transition-all',
             anyStatus === 'saved'  ? 'text-green-500' :
@@ -741,18 +743,18 @@ function ContentPanel({
           </span>
         </div>
         <div className="flex gap-1 flex-shrink-0">
-          <button onClick={onDelete} className="p-2 rounded-lg hover:bg-red-50 text-gray-300 hover:text-red-400 transition-colors" title="Supprimer">
+          <button onClick={onDelete} className="p-2 rounded-full hover:bg-red-50 text-gray-300 hover:text-red-400 transition-colors" title="Supprimer">
             <Trash2 className="w-4 h-4" />
           </button>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-gray-100 transition-colors" title="Fermer">
+          <button onClick={onClose} className="p-2 rounded-full hover:bg-[#F0F1F3] transition-colors" title="Fermer">
             <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
       </div>
 
       {/* Status bar */}
-      <div className="flex items-center gap-2 px-4 sm:px-8 py-3 bg-gray-50 border-b border-gray-100 flex-shrink-0 overflow-x-auto">
-        <span className="text-xs text-gray-500 mr-1 flex-shrink-0">Statut :</span>
+      <div className="flex items-center gap-1.5 px-4 sm:px-8 py-3 bg-white border-b border-[#ECEEF1] flex-shrink-0 overflow-x-auto">
+        <span className="text-xs text-gray-400 mr-1 flex-shrink-0">Statut :</span>
         {STATUSES.map(s => {
           const cfg = STATUS_CONFIG[s]
           const active = status === s
@@ -761,10 +763,8 @@ function ContentPanel({
               key={s}
               onClick={() => changeStatus(s)}
               className={cn(
-                'px-2.5 py-1 rounded-full text-xs font-medium transition-all border flex-shrink-0',
-                active
-                  ? cn(cfg.cls, 'border-current ring-2 ring-offset-1 ring-current/30')
-                  : 'bg-white border-gray-200 text-gray-500 hover:border-gray-300'
+                'px-3 py-1.5 rounded-full text-xs font-bold transition-all flex-shrink-0',
+                active ? cfg.cls : 'bg-[#F0F1F3] text-gray-500 hover:bg-gray-200'
               )}
             >
               {cfg.label}
@@ -779,9 +779,9 @@ function ContentPanel({
         </div>
       )}
 
-      {/* Body — colonne centrée, style Notion */}
+      {/* Body — colonne centrée, aérée */}
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8 space-y-8">
+        <div className="max-w-3xl mx-auto px-4 sm:px-8 py-8 space-y-6">
 
           {/* Titre éditable en grand */}
           <input
@@ -789,34 +789,32 @@ function ContentPanel({
             value={title}
             onChange={e => setTitle(e.target.value)}
             placeholder="Titre du concept"
-            className="text-3xl sm:text-4xl font-bold text-gray-900 w-full bg-transparent border-b border-transparent hover:border-gray-200 focus:border-auchu-400 focus:outline-none py-1 transition-colors"
+            className="text-3xl sm:text-4xl font-extrabold text-[#0B0B0F] w-full bg-transparent border-b border-transparent hover:border-[#ECEEF1] focus:border-[#0B0B0F] focus:outline-none py-1 transition-colors"
           />
 
-          {/* Date de publication */}
-          <section>
-            <div className="max-w-xs">
-              <SaveLabel label="Date de publication" status={scheduleStatus} />
-              <input
-                type="date"
-                value={scheduledAt}
-                onChange={e => changeScheduledAt(e.target.value)}
-                className="input text-sm"
-              />
-            </div>
-          </section>
+          {/* Date de publication — panneau d'infos */}
+          <BentoCard className="max-w-xs">
+            <SaveLabel label="Date de publication" status={scheduleStatus} />
+            <input
+              type="date"
+              value={scheduledAt}
+              onChange={e => changeScheduledAt(e.target.value)}
+              className="input text-sm"
+            />
+          </BentoCard>
 
           {/* Bloc-notes — agence uniquement, jamais visible dans le portail client */}
-          <section>
+          <BentoCard>
             <SaveLabel label="Bloc-notes" status={notesStatus} />
             <RichTextEditor
               content={notes}
               onChange={setNotes}
               placeholder="Notes pour aider à écrire le script…"
             />
-          </section>
+          </BentoCard>
 
           {/* Script */}
-          <section>
+          <BentoCard>
             <SaveLabel label="Texte / Script" status={scriptStatus} />
             <RichTextEditor
               content={script}
@@ -824,34 +822,34 @@ function ContentPanel({
               placeholder="Saisis le texte du post, le script de la vidéo…"
               minHeight="320px"
             />
-          </section>
+          </BentoCard>
 
           {/* References */}
-          <ReferencesSection links={refs} onUpdate={updateRefs} />
+          <BentoCard>
+            <ReferencesSection links={refs} onUpdate={updateRefs} />
+          </BentoCard>
 
           {/* Client notes (readonly — filled by client via portal) */}
           {item.client_notes && (
-            <section>
-              <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
+            <BentoCard className="bg-amber-50">
+              <h3 className="text-xs font-semibold text-amber-700/70 uppercase tracking-wide mb-2">
                 Notes du client
-                <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] normal-case tracking-normal font-medium">Reçu</span>
+                <span className="ml-2 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-[10px] normal-case tracking-normal font-medium">Reçu</span>
               </h3>
-              <div className="bg-amber-50 border border-amber-200/60 rounded-xl p-3 text-sm text-gray-700 whitespace-pre-line">
-                {item.client_notes}
-              </div>
-            </section>
+              <p className="text-sm text-gray-700 whitespace-pre-line">{item.client_notes}</p>
+            </BentoCard>
           )}
 
           {/* Approve / Refuse */}
-          <section className="flex gap-3 pb-8">
+          <div className="flex gap-3 pb-8">
             <button
               onClick={() => changeStatus('approuve')}
               disabled={status === 'approuve'}
               className={cn(
-                'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium border-2 transition-all disabled:opacity-60',
+                'flex-1 flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold transition-all disabled:opacity-60',
                 status === 'approuve'
-                  ? 'border-green-400 bg-green-50 text-green-700'
-                  : 'border-gray-200 text-gray-600 hover:border-green-300 hover:bg-green-50 hover:text-green-700'
+                  ? 'bg-green-100 text-green-700'
+                  : 'bg-white text-gray-600 hover:bg-green-50 hover:text-green-700'
               )}
             >
               <ThumbsUp className="w-4 h-4" />
@@ -861,16 +859,16 @@ function ContentPanel({
               onClick={() => changeStatus('refuse')}
               disabled={status === 'refuse'}
               className={cn(
-                'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium border-2 transition-all disabled:opacity-60',
+                'flex-1 flex items-center justify-center gap-2 py-3 rounded-full text-sm font-bold transition-all disabled:opacity-60',
                 status === 'refuse'
-                  ? 'border-red-400 bg-red-50 text-red-700'
-                  : 'border-gray-200 text-gray-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700'
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-white text-gray-600 hover:bg-red-50 hover:text-red-700'
               )}
             >
               <ThumbsDown className="w-4 h-4" />
               Refuser
             </button>
-          </section>
+          </div>
         </div>
       </div>
     </div>
@@ -928,7 +926,7 @@ function ReferencesSection({
         {!adding && (
           <button
             onClick={() => setAdding(true)}
-            className="flex items-center gap-1 text-xs text-auchu-600 hover:text-auchu-700 font-medium transition-colors"
+            className="flex items-center gap-1 text-xs text-[#0B0B0F] hover:text-gray-600 font-bold transition-colors"
           >
             <Plus className="w-3 h-3" /> Ajouter un lien
           </button>
@@ -942,7 +940,7 @@ function ReferencesSection({
       </div>
 
       {adding && (
-        <div className="mt-2 p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-2">
+        <div className="mt-2 p-3 bg-[#F0F1F3] rounded-xl border border-[#ECEEF1] space-y-2">
           <input
             type="url"
             autoFocus
@@ -995,7 +993,7 @@ function RefCard({ link, onRemove, readonly }: { link: ReferenceLink; onRemove?:
   const ytThumb = link.platform === 'youtube' ? getYouTubeThumbnail(link.url) : null
 
   return (
-    <div className="group flex items-center gap-3 p-2.5 rounded-xl border border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm transition-all">
+    <div className="group flex items-center gap-3 p-2.5 rounded-xl border border-[#ECEEF1] bg-white hover:border-gray-300 hover:shadow-sm transition-all">
       {ytThumb ? (
         <img src={ytThumb} alt="" className="w-16 h-10 object-cover rounded-lg flex-shrink-0" />
       ) : (
@@ -1080,12 +1078,12 @@ function AddContentModal({
   return (
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className="w-full max-w-xl max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-xl max-h-[90vh] bg-white rounded-[32px] shadow-2xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100 flex-shrink-0">
-          <h3 className="font-semibold text-gray-900">Nouveau contenu</h3>
-          <button onClick={onClose} className="p-2 -m-2 rounded-lg hover:bg-gray-100 transition-colors">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#ECEEF1] flex-shrink-0">
+          <h3 className="font-extrabold text-[#0B0B0F]">Nouveau contenu</h3>
+          <button onClick={onClose} className="p-2 -m-2 rounded-full hover:bg-[#F0F1F3] transition-colors">
             <X className="w-4 h-4 text-gray-500" />
           </button>
         </div>
@@ -1110,10 +1108,10 @@ function AddContentModal({
           </div>
           {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex gap-3 pt-2">
-            <button type="button" onClick={onClose} className="btn-secondary flex-1">Annuler</button>
-            <button type="submit" disabled={saving} className="btn-primary flex-1 justify-center disabled:opacity-50">
+            <SecondaryButton type="button" onClick={onClose} className="flex-1">Annuler</SecondaryButton>
+            <PrimaryButton type="submit" disabled={saving} className="flex-1 justify-center">
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Créer le contenu'}
-            </button>
+            </PrimaryButton>
           </div>
         </form>
       </div>
@@ -1212,20 +1210,20 @@ function AddEventModal({
   return (
     <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl"
+        className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-[32px] shadow-2xl"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-gray-100">
+        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#ECEEF1]">
           <div className="flex items-center gap-2">
             {isTournage
               ? <Video className="w-4 h-4 text-blue-500" />
               : <Send className="w-4 h-4" style={{ color: '#f95640' }} />
             }
-            <h3 className="font-semibold text-gray-900">
+            <h3 className="font-extrabold text-[#0B0B0F]">
               {isTournage ? 'Ajouter un tournage' : 'Ajouter une publication'}
             </h3>
           </div>
-          <button onClick={onClose} className="p-2 -m-2 rounded-lg hover:bg-gray-100 transition-colors">
+          <button onClick={onClose} className="p-2 -m-2 rounded-full hover:bg-[#F0F1F3] transition-colors">
             <X className="w-4 h-4 text-gray-500" />
           </button>
         </div>
@@ -1318,10 +1316,10 @@ function AddEventModal({
           {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
 
           <div className="flex gap-3 pt-1">
-            <button type="button" onClick={onClose} className="btn-secondary flex-1">Annuler</button>
+            <SecondaryButton type="button" onClick={onClose} className="flex-1">Annuler</SecondaryButton>
             <button
               type="submit" disabled={saving}
-              className="flex-1 flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-lg text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="flex-1 flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-full text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
               style={{ background: accentColor }}
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Ajouter'}
