@@ -2,7 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { canViewFinance } from '@/lib/roles'
 import { EXPENSE_CATEGORIES } from '@/lib/finance'
-import { workspaceOrFilter, workspaceWriteField } from '@/lib/workspaces'
+import { workspaceOrFilter, resolveWorkspaceWrite } from '@/lib/workspaces'
 import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import { NextResponse } from 'next/server'
 
@@ -55,6 +55,7 @@ export async function POST(req: Request) {
   const entry_date = body.entry_date
   const category   = body.category
   const description = body.description?.trim() || null
+  const requestedWorkspaceId = body.workspace_id
 
   if (!amount || amount <= 0) return NextResponse.json({ error: 'Montant invalide' }, { status: 400 })
   if (!entry_date) return NextResponse.json({ error: 'Date requise' }, { status: 400 })
@@ -64,6 +65,13 @@ export async function POST(req: Request) {
 
   const supabase = await createClient()
   const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
+
+  // Choix explicite d'espace (ex. section Betrics affichée sur le tableau
+  // de bord "Moi") — owner uniquement, validé contre tous ses espaces y
+  // compris masqués ; sinon replie sur l'espace actif (cookie), inchangé.
+  const { field: workspaceField, error: workspaceError } = resolveWorkspaceWrite(workspaceCtx, ctx.isOwner, requestedWorkspaceId)
+  if (workspaceError) return NextResponse.json({ error: workspaceError }, { status: 400 })
+
   const { data, error } = await supabase
     .from('finance_expenses')
     .insert({
@@ -73,7 +81,7 @@ export async function POST(req: Request) {
       entry_date,
       description,
       source: 'manual',
-      ...workspaceWriteField(workspaceCtx),
+      ...workspaceField,
     })
     .select()
     .single()

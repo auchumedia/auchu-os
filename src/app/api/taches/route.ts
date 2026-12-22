@@ -1,7 +1,7 @@
 import { createClient }   from '@/lib/supabase/server'
 import { getOrgContext }  from '@/lib/org'
 import { canCreateTasks } from '@/lib/roles'
-import { workspaceOrFilter, workspaceWriteField } from '@/lib/workspaces'
+import { workspaceOrFilter, resolveWorkspaceWrite } from '@/lib/workspaces'
 import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import { NextResponse }   from 'next/server'
 
@@ -47,15 +47,12 @@ export async function POST(req: Request) {
   const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   // Choix explicite d'espace (page /dashboard/mes-taches, owner uniquement —
-  // seul le owner a plusieurs espaces, cf. src/lib/workspaces.ts) — sinon
-  // replie sur l'espace actif (cookie), comportement inchangé.
-  let workspaceField = workspaceWriteField(workspaceCtx)
-  if (requestedWorkspaceId && ctx.isOwner && workspaceCtx.ready) {
-    const target = workspaceCtx.workspaces.find(w => w.id === requestedWorkspaceId)
-    if (!target) {
-      return NextResponse.json({ error: 'Espace introuvable' }, { status: 400 })
-    }
-    workspaceField = { workspace_id: target.id }
+  // seul le owner a plusieurs espaces, cf. src/lib/workspaces.ts ; validé
+  // contre TOUS ses espaces y compris masqués) — sinon replie sur l'espace
+  // actif (cookie), comportement inchangé.
+  const { field: workspaceField, error: workspaceError } = resolveWorkspaceWrite(workspaceCtx, ctx.isOwner, requestedWorkspaceId)
+  if (workspaceError) {
+    return NextResponse.json({ error: workspaceError }, { status: 400 })
   }
 
   // ── Validation de la cible d'assignation selon le rôle ────────────────────

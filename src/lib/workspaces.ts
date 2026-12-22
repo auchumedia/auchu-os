@@ -44,9 +44,20 @@ export const AUCHUMEDIA_FALLBACK: Workspace = {
 
 export const WORKSPACE_COOKIE = 'workspace_id'
 
+// Espaces masqués du sélecteur (barre du haut) et de toute navigation —
+// Betrics est désormais regroupé dans "Moi" (cf. hiddenSiblingWorkspace()).
+// Rien n'est supprimé en base ni par migration : juste non proposés. Pour
+// faire réapparaître un espace, retire son slug d'ici.
+export const HIDDEN_WORKSPACE_SLUGS: string[] = ['betrics']
+
 export interface WorkspaceContext {
   ready: boolean
+  // Espaces proposés dans le sélecteur — jamais ceux de HIDDEN_WORKSPACE_SLUGS.
   workspaces: Workspace[]
+  // Tous les espaces du owner, y compris masqués — à utiliser uniquement
+  // pour résoudre un espace masqué déjà référencé par une ligne existante
+  // (pastille, filtre de lecture élargi), jamais pour peupler un sélecteur.
+  all: Workspace[]
   current: Workspace
 }
 
@@ -73,7 +84,7 @@ export async function getWorkspaceContext(
   cookieValue: string | undefined,
 ): Promise<WorkspaceContext> {
   if (!ctx.isOwner) {
-    return { ready: false, workspaces: [AUCHUMEDIA_FALLBACK], current: AUCHUMEDIA_FALLBACK }
+    return { ready: false, workspaces: [AUCHUMEDIA_FALLBACK], all: [AUCHUMEDIA_FALLBACK], current: AUCHUMEDIA_FALLBACK }
   }
 
   const { data, error } = await supabase
@@ -85,22 +96,40 @@ export async function getWorkspaceContext(
   // 42P01 = relation absente (059 pas encore appliquée) ; tout autre souci
   // (réseau, permission) tombe dans le même repli — jamais de 500 ici.
   if (error || !data || data.length === 0) {
-    return { ready: false, workspaces: [AUCHUMEDIA_FALLBACK], current: AUCHUMEDIA_FALLBACK }
+    return { ready: false, workspaces: [AUCHUMEDIA_FALLBACK], all: [AUCHUMEDIA_FALLBACK], current: AUCHUMEDIA_FALLBACK }
   }
 
   // created_at (tri SQL ci-dessus) ne sert plus que de repère stable entre
   // espaces de même kind — l'ordre affiché est entièrement déterminé par
   // KIND_SORT_ORDER.
-  const workspaces = (data as Workspace[])
+  const all = (data as Workspace[])
     .slice()
     .sort((a, b) => KIND_SORT_ORDER[a.kind] - KIND_SORT_ORDER[b.kind])
 
+  const workspaces = all.filter(w => !HIDDEN_WORKSPACE_SLUGS.includes(w.slug))
+
+  // Si le cookie pointait vers un espace masqué (Betrics), on retombe sur
+  // "Moi" plutôt que sur AuchuMedia — c'est l'espace qui l'a absorbé.
+  const cookieTargetsHidden = all.some(w => w.id === cookieValue && HIDDEN_WORKSPACE_SLUGS.includes(w.slug))
+
   const current =
-    workspaces.find(w => w.id === cookieValue) ??
+    (cookieTargetsHidden
+      ? workspaces.find(w => w.kind === 'personal')
+      : workspaces.find(w => w.id === cookieValue)
+    ) ??
     workspaces.find(w => w.slug === 'auchumedia') ??
     workspaces[0]
 
-  return { ready: true, workspaces, current }
+  return { ready: true, workspaces, all, current }
+}
+
+// Espace masqué (Betrics) "absorbé" par l'espace personnel — null si
+// `ctx.current` n'est pas "Moi", ou si aucun espace masqué n'existe pour ce
+// owner. Utilisé pour élargir les lectures (tâches/calendrier) et peupler le
+// sélecteur d'espace des formulaires de création lorsqu'on est dans "Moi".
+export function hiddenSiblingWorkspace(ctx: WorkspaceContext): Workspace | null {
+  if (ctx.current.kind !== 'personal') return null
+  return ctx.all.find(w => HIDDEN_WORKSPACE_SLUGS.includes(w.slug)) ?? null
 }
 
 // getWorkspaceContextFromCookies (lit next/headers) vit dans
@@ -120,8 +149,38 @@ export function workspaceOrFilter(workspace: Workspace): string {
     : `workspace_id.eq.${workspace.id}`
 }
 
+// Variante élargie : quand l'espace actif est "Moi", inclut aussi les lignes
+// de l'espace masqué qu'il a absorbé (Betrics) — cf. hiddenSiblingWorkspace().
+// Identique à workspaceOrFilter() pour tout autre espace (AuchuMedia,
+// produit non masqué). À utiliser pour les lectures qui doivent fusionner
+// Moi+Betrics (tâches assignées, calendrier) — jamais pour l'écriture, qui
+// reste posée sur un seul workspace_id (cf. workspaceWriteField()).
+export function workspaceOrFilterWithHiddenSibling(ctx: WorkspaceContext): string {
+  const sibling = hiddenSiblingWorkspace(ctx)
+  if (!sibling) return workspaceOrFilter(ctx.current)
+  return `workspace_id.eq.${ctx.current.id},workspace_id.eq.${sibling.id}`
+}
+
 // Champ à fusionner dans un insert — {} si ctx.ready === false (ne touche
 // alors jamais à une colonne qui peut ne pas exister).
 export function workspaceWriteField(ctx: WorkspaceContext): { workspace_id?: string } {
   return ctx.ready ? { workspace_id: ctx.current.id } : {}
+}
+
+// Choix explicite d'espace à l'écriture (ex. créer dans Betrics depuis
+// "Moi", ou choisir l'espace depuis /dashboard/mes-taches) — owner
+// uniquement (seul rôle pouvant avoir plusieurs espaces), validé contre
+// TOUS ses espaces réels (y compris masqués, cf. `ctx.all`) pour que
+// Betrics reste une cible valide même absent du sélecteur. Sans
+// `requestedId`, replie sur workspaceWriteField(ctx) — comportement
+// inchangé (espace actif/cookie).
+export function resolveWorkspaceWrite(
+  ctx: WorkspaceContext, isOwner: boolean, requestedId?: string | null
+): { field: { workspace_id?: string }; error?: string } {
+  if (requestedId && isOwner && ctx.ready) {
+    const target = ctx.all.find(w => w.id === requestedId)
+    if (!target) return { field: {}, error: 'Espace introuvable' }
+    return { field: { workspace_id: target.id } }
+  }
+  return { field: workspaceWriteField(ctx) }
 }

@@ -17,12 +17,17 @@ const DOW_LABELS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
 // agency-only (migration 060, clients/content_pieces non scopées).
 // ══════════════════════════════════════════════════════════════════════════════
 export default async function BentoGoal({
-  supabase, ownerId, workspace, now,
+  supabase, ownerId, workspace, now, siblingWorkspace,
 }: {
   supabase: SupabaseClient
   ownerId: string
   workspace: Workspace
   now: Date
+  // Betrics, "absorbé" par l'espace "Moi" (masqué du sélecteur, cf.
+  // src/lib/workspaces.ts hiddenSiblingWorkspace()) — présent uniquement
+  // quand `workspace` est l'espace personnel. Ajoute sa propre section
+  // objectif/finances, distincte de celle de `workspace`.
+  siblingWorkspace?: Workspace | null
 }) {
   // Garde défensive explicite (bug du 2026-12-22 : cartes Betrics/Moi
   // visibles dans AuchuMedia après un changement d'espace) — BentoGoal ne
@@ -37,42 +42,28 @@ export default async function BentoGoal({
     return null
   }
 
-  const monthStartISO = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
-  const monthEndISO   = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().split('T')[0]
-  const yearStartISO  = new Date(now.getFullYear(), 0, 1).toISOString().split('T')[0]
+  // Betrics "absorbé" : Mes tâches/Calendrier élargis aux deux espaces —
+  // cf. src/lib/workspaces.ts (même principe que workspaceOrFilterWithHiddenSibling,
+  // ici en requête directe puisque BentoGoal interroge déjà par workspace_id).
+  const workspaceIds = siblingWorkspace ? [workspace.id, siblingWorkspace.id] : [workspace.id]
 
-  const [goalRes, sixMonthRevenue, thisMonth, calendarDays, weekTasks, noteRes] = await Promise.all([
-    supabase
-      .from('workspace_goals')
-      .select('id, title, target_amount, period')
-      .eq('workspace_id', workspace.id)
-      .eq('user_id', ownerId)
-      .order('updated_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+  const [goalData, sixMonthRevenue, thisMonth, calendarDays, weekTasks, noteRes, siblingData] = await Promise.all([
+    fetchGoalWithProgress(supabase, ownerId, workspace, now),
     fetchSixMonthRevenue(supabase, ownerId, workspace.id, now),
     fetchThisMonthFinance(supabase, ownerId, workspace.id, now),
-    fetchCalendarDays(supabase, ownerId, workspace.id, now),
-    fetchWeekTasks(supabase, ownerId, workspace.id, now),
+    fetchCalendarDays(supabase, ownerId, workspaceIds, now),
+    fetchWeekTasks(supabase, ownerId, workspaceIds, now),
     supabase.from('user_notes').select('content').eq('user_id', ownerId).maybeSingle(),
+    siblingWorkspace
+      ? Promise.all([
+          fetchGoalWithProgress(supabase, ownerId, siblingWorkspace, now),
+          fetchThisMonthFinance(supabase, ownerId, siblingWorkspace.id, now),
+        ])
+      : null,
   ])
 
-  const goal = goalRes.data ?? null
-
-  // Montant de la période en cours, pour la barre de progression de
-  // l'objectif — le mois si period='month', l'année si period='year'.
-  let currentPeriodAmount = 0
-  if (goal) {
-    const startISO = goal.period === 'year' ? yearStartISO : monthStartISO
-    const { data } = await supabase
-      .from('finance_revenues')
-      .select('amount')
-      .eq('user_id', ownerId)
-      .eq('workspace_id', workspace.id)
-      .gte('entry_date', startISO)
-      .lt('entry_date', monthEndISO)
-    currentPeriodAmount = (data ?? []).reduce((s, r) => s + Number(r.amount), 0)
-  }
+  const { goal, currentPeriodAmount } = goalData
+  const [siblingGoalData, siblingThisMonth] = siblingData ?? [null, null]
 
   const kindLabel = workspace.kind === 'product' ? 'Produit' : 'Espace personnel'
 
@@ -121,8 +112,65 @@ export default async function BentoGoal({
 
         <NotesCard key={`notes-${workspace.id}`} initialContent={noteRes.data?.content ?? ''} />
       </div>
+
+      {/* Section Betrics — distincte, cartes/écritures scopées à son propre
+          workspace_id (jamais celui de "Moi", cf. GoalCard/WorkspaceFinanceCard
+          qui envoient `workspace.id` explicitement à l'API). */}
+      {siblingWorkspace && (
+        <div className="flex flex-col gap-5 pt-2 border-t border-[#ECEEF1]">
+          <h2 className="text-[20px] font-extrabold text-[#0B0B0F]">{siblingWorkspace.name}</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <GoalCard
+              key={`goal-${siblingWorkspace.id}`}
+              workspace={siblingWorkspace}
+              goal={siblingGoalData?.goal ?? null}
+              currentAmount={siblingGoalData?.currentPeriodAmount ?? 0}
+            />
+            <WorkspaceFinanceCard
+              key={`finance-${siblingWorkspace.id}`}
+              workspace={siblingWorkspace}
+              revenue={siblingThisMonth?.revenue ?? 0}
+              expenses={siblingThisMonth?.expenses ?? 0}
+              profit={siblingThisMonth?.profit ?? 0}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
+}
+
+// Objectif + montant déjà atteint sur la période en cours (mois ou année
+// selon goal.period) — factorisé pour servir à la fois l'espace principal
+// et, le cas échéant, la section Betrics absorbée.
+async function fetchGoalWithProgress(supabase: SupabaseClient, ownerId: string, workspace: Workspace, now: Date) {
+  const monthStartISO = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
+  const monthEndISO   = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().split('T')[0]
+  const yearStartISO  = new Date(now.getFullYear(), 0, 1).toISOString().split('T')[0]
+
+  const { data: goal } = await supabase
+    .from('workspace_goals')
+    .select('id, title, target_amount, period')
+    .eq('workspace_id', workspace.id)
+    .eq('user_id', ownerId)
+    .order('updated_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  let currentPeriodAmount = 0
+  if (goal) {
+    const startISO = goal.period === 'year' ? yearStartISO : monthStartISO
+    const { data } = await supabase
+      .from('finance_revenues')
+      .select('amount')
+      .eq('user_id', ownerId)
+      .eq('workspace_id', workspace.id)
+      .gte('entry_date', startISO)
+      .lt('entry_date', monthEndISO)
+    currentPeriodAmount = (data ?? []).reduce((s, r) => s + Number(r.amount), 0)
+  }
+
+  return { goal: goal ?? null, currentPeriodAmount }
 }
 
 function monthLabelFr(d: Date) {
@@ -176,9 +224,11 @@ async function fetchThisMonthFinance(supabase: SupabaseClient, ownerId: string, 
   return { revenue, expenses, profit: revenue - expenses }
 }
 
-// Points du calendrier = événements (calendar_events) de cet espace — pas
-// de "livraison" hors agence (content_pieces reste agency-only, 060).
-async function fetchCalendarDays(supabase: SupabaseClient, ownerId: string, workspaceId: string, now: Date): Promise<(BentoCalendarDay | null)[]> {
+// Points du calendrier = événements (calendar_events) de cet espace (ou des
+// deux, Moi+Betrics, si `workspaceIds` en contient deux — cf. appel dans
+// BentoGoal ci-dessus) — pas de "livraison" hors agence (content_pieces
+// reste agency-only, 060).
+async function fetchCalendarDays(supabase: SupabaseClient, ownerId: string, workspaceIds: string[], now: Date): Promise<(BentoCalendarDay | null)[]> {
   const year = now.getFullYear()
   const month = now.getMonth()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
@@ -189,7 +239,7 @@ async function fetchCalendarDays(supabase: SupabaseClient, ownerId: string, work
     .from('calendar_events')
     .select('date')
     .eq('user_id', ownerId)
-    .eq('workspace_id', workspaceId)
+    .in('workspace_id', workspaceIds)
     .gte('date', startISO)
     .lt('date', endISO)
 
@@ -204,7 +254,7 @@ async function fetchCalendarDays(supabase: SupabaseClient, ownerId: string, work
   return cells
 }
 
-async function fetchWeekTasks(supabase: SupabaseClient, ownerId: string, workspaceId: string, now: Date): Promise<BentoWeekTask[]> {
+async function fetchWeekTasks(supabase: SupabaseClient, ownerId: string, workspaceIds: string[], now: Date): Promise<BentoWeekTask[]> {
   const todayISO = now.toISOString().split('T')[0]
   const weekEnd = new Date(now)
   weekEnd.setDate(weekEnd.getDate() + 6)
@@ -214,7 +264,7 @@ async function fetchWeekTasks(supabase: SupabaseClient, ownerId: string, workspa
     .from('tasks')
     .select('id, title, status, deadline, assigned_to')
     .eq('user_id', ownerId)
-    .eq('workspace_id', workspaceId)
+    .in('workspace_id', workspaceIds)
     .gte('deadline', todayISO)
     .lte('deadline', weekEndISO)
     .order('deadline', { ascending: true })

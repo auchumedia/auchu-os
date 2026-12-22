@@ -8,7 +8,7 @@ import QuickBooksReconnectBanner from './QuickBooksReconnectBanner'
 import { fetchClientDeliverableRows } from '@/lib/deliverablesServer'
 import { monthKeyFromDate } from '@/lib/deliverables'
 import { roleSortIndex } from '@/lib/roles'
-import { isAgencyWorkspace, workspaceOrFilter, type WorkspaceContext } from '@/lib/workspaces'
+import { isAgencyWorkspace, workspaceOrFilter, hiddenSiblingWorkspace, type WorkspaceContext } from '@/lib/workspaces'
 import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import type { OrgRole } from '@/types'
 
@@ -232,6 +232,7 @@ export default async function DashboardPage() {
         ownerId={ownerId}
         workspace={workspaceCtx.current}
         now={now}
+        siblingWorkspace={hiddenSiblingWorkspace(workspaceCtx)}
       />
     )
   }

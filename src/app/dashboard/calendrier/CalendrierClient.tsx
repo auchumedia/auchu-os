@@ -34,10 +34,12 @@ interface CalEvent {
   type: CalEvtType
   clientName?: string | null
   userName?: string | null
+  workspaceId?: string | null
   source: 'calendar' | 'content'
 }
 
 interface Member { userId: string; name: string }
+export interface CalWorkspaceOption { id: string; name: string; kind: string }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -89,11 +91,17 @@ interface Props {
   dataOwnerId:   string
   canManageTeam: boolean
   initialClients: { id: string; name: string }[]
+  // Présent uniquement dans "Moi" (qui a absorbé Betrics, cf.
+  // src/lib/workspaces.ts) : affiche une pastille d'espace par événement et
+  // un sélecteur d'espace (défaut `defaultWorkspaceId`) à la création.
+  workspaces?: CalWorkspaceOption[]
+  defaultWorkspaceId?: string
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function CalendrierClient({ userId, canManageTeam, initialClients }: Props) {
+export default function CalendrierClient({ userId, canManageTeam, initialClients, workspaces, defaultWorkspaceId }: Props) {
+  const workspaceById = workspaces ? new Map(workspaces.map(w => [w.id, w])) : null
   const [view,           setView]           = useState<ViewMode>('month')
 
   useEffect(() => {
@@ -112,6 +120,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
   const [formType,     setFormType]     = useState<CalEvtType>('tournage')
   const [formClientId, setFormClientId] = useState('')
   const [formNotes,    setFormNotes]    = useState('')
+  const [formWorkspaceId, setFormWorkspaceId] = useState(defaultWorkspaceId ?? '')
   const [saving,       setSaving]       = useState(false)
 
   // ── Computed date range ──────────────────────────────────────────────────
@@ -180,6 +189,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
   function openModal(date: string) {
     setModal(date)
     setFormTitle(''); setFormType('tournage'); setFormClientId(''); setFormNotes('')
+    setFormWorkspaceId(defaultWorkspaceId ?? '')
   }
 
   async function handleCreate() {
@@ -188,7 +198,10 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
     const res = await fetch('/api/calendrier', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ title: formTitle, type: formType, date: modal, client_id: formClientId || null, notes: formNotes }),
+      body:    JSON.stringify({
+        title: formTitle, type: formType, date: modal, client_id: formClientId || null, notes: formNotes,
+        ...(workspaces ? { workspace_id: formWorkspaceId || null } : {}),
+      }),
     })
     if (res.ok) { await fetchEvents(); setModal(null) }
     setSaving(false)
@@ -309,7 +322,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
         <>
         <div className="md:hidden space-y-3">
           {buildAgendaDays(monthCells, eventsMap, todayISO).map(d => (
-            <AgendaDayCard key={d.dateStr} dateStr={d.dateStr} events={d.events} isToday={d.isToday} onAdd={openModal} onDeleteEvent={handleDelete} />
+            <AgendaDayCard key={d.dateStr} dateStr={d.dateStr} events={d.events} isToday={d.isToday} onAdd={openModal} onDeleteEvent={handleDelete} workspaceById={workspaceById} />
           ))}
         </div>
         <BentoCard className="hidden md:block p-0 overflow-hidden">
@@ -355,7 +368,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
                               key={e.id}
                               onClick={ev => { ev.stopPropagation(); e.source === 'calendar' && handleDelete(e.id) }}
                               className={cn('flex items-center gap-1 px-1 py-0.5 rounded text-[10px] leading-tight truncate group', cfg.bg, cfg.text)}
-                              title={`${e.title}${e.clientName ? ` — ${e.clientName}` : ''}${e.userName ? ` (${e.userName})` : ''}\nCliquer pour supprimer`}
+                              title={`${e.title}${workspaceById ? ` [${workspaceById.get(e.workspaceId ?? '')?.name ?? '—'}]` : ''}${e.clientName ? ` — ${e.clientName}` : ''}${e.userName ? ` (${e.userName})` : ''}\nCliquer pour supprimer`}
                             >
                               <div className={cn('w-1.5 h-1.5 rounded-full flex-shrink-0', cfg.dot)} />
                               <span className="truncate">{e.title}</span>
@@ -381,7 +394,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
         <>
         <div className="md:hidden space-y-3">
           {buildAgendaDays(weekDays, eventsMap, todayISO).map(d => (
-            <AgendaDayCard key={d.dateStr} dateStr={d.dateStr} events={d.events} isToday={d.isToday} onAdd={openModal} onDeleteEvent={handleDelete} />
+            <AgendaDayCard key={d.dateStr} dateStr={d.dateStr} events={d.events} isToday={d.isToday} onAdd={openModal} onDeleteEvent={handleDelete} workspaceById={workspaceById} />
           ))}
         </div>
         <div className="hidden md:grid grid-cols-7 gap-2">
@@ -411,6 +424,9 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
                         className={cn('px-2 py-1 rounded-lg text-[11px] leading-snug group relative', cfg.bg)}
                       >
                         <p className={cn('font-medium truncate', cfg.text)}>{e.title}</p>
+                        {workspaceById && (
+                          <p className="text-gray-400 truncate text-[10px] font-medium">{workspaceById.get(e.workspaceId ?? '')?.name ?? '—'}</p>
+                        )}
                         {e.clientName && <p className="text-gray-500 truncate text-[10px]">{e.clientName}</p>}
                         {e.userName   && <p className="text-gray-400 truncate text-[10px]">{e.userName}</p>}
                         {e.source === 'calendar' && (
@@ -467,6 +483,20 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
                   className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-auchu-400"
                 />
               </div>
+
+              {/* Espace (Moi/Betrics uniquement) */}
+              {workspaces && workspaces.length > 1 && (
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 mb-1">Espace</label>
+                  <select
+                    value={formWorkspaceId}
+                    onChange={e => setFormWorkspaceId(e.target.value)}
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-auchu-400"
+                  >
+                    {workspaces.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                  </select>
+                </div>
+              )}
 
               {/* Type */}
               <div>
@@ -539,13 +569,14 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
 // ─── Carte agenda (mobile, < md) ──────────────────────────────────────────
 
 function AgendaDayCard({
-  dateStr, events, isToday, onAdd, onDeleteEvent,
+  dateStr, events, isToday, onAdd, onDeleteEvent, workspaceById,
 }: {
   dateStr: string
   events: CalEvent[]
   isToday: boolean
   onAdd: (dateStr: string) => void
   onDeleteEvent: (id: string) => void
+  workspaceById: Map<string, CalWorkspaceOption> | null
 }) {
   return (
     <BentoCard className="p-0 overflow-hidden">
@@ -581,9 +612,9 @@ function AgendaDayCard({
                 <div className={cn('w-2 h-2 rounded-full flex-shrink-0', cfg.dot)} />
                 <div className="flex-1 min-w-0">
                   <p className={cn('text-sm font-medium truncate', cfg.text)}>{e.title}</p>
-                  {(e.clientName || e.userName) && (
+                  {(workspaceById || e.clientName || e.userName) && (
                     <p className="text-xs text-gray-400 truncate">
-                      {[e.clientName, e.userName].filter(Boolean).join(' · ')}
+                      {[workspaceById?.get(e.workspaceId ?? '')?.name, e.clientName, e.userName].filter(Boolean).join(' · ')}
                     </p>
                   )}
                 </div>

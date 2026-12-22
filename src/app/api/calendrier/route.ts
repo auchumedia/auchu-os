@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
-import { isAgencyWorkspace, workspaceOrFilter, workspaceWriteField } from '@/lib/workspaces'
+import { isAgencyWorkspace, workspaceOrFilterWithHiddenSibling, resolveWorkspaceWrite } from '@/lib/workspaces'
 import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
 import { NextResponse } from 'next/server'
 
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
   // ── calendar_events ───────────────────────────────────────────────────────
   let eventsQuery = supabase
     .from('calendar_events')
-    .select('id, user_id, title, date, type, notes, client:clients(id, name)')
+    .select('id, user_id, title, date, type, notes, workspace_id, client:clients(id, name)')
     .gte('date', start)
     .lte('date', end)
     .order('date')
@@ -37,7 +37,9 @@ export async function GET(req: Request) {
     // (créés avec user_id = ctx.userId), pas au owner du workspace.
     eventsQuery = eventsQuery.eq('user_id', ctx.userId)
   }
-  if (workspaceCtx.ready) eventsQuery = eventsQuery.or(workspaceOrFilter(workspaceCtx.current))
+  // Élargit à Betrics quand l'espace actif est "Moi" (qui l'a absorbé) —
+  // identique à avant pour tout autre espace, cf. src/lib/workspaces.ts.
+  if (workspaceCtx.ready) eventsQuery = eventsQuery.or(workspaceOrFilterWithHiddenSibling(workspaceCtx))
 
   const { data: rawEvents } = await eventsQuery
 
@@ -81,24 +83,26 @@ export async function GET(req: Request) {
 
   const events = [
     ...(rawEvents ?? []).map((e: any) => ({
-      id:         e.id,
-      title:      e.title,
-      date:       e.date,
-      type:       e.type,
-      userId:     e.user_id,
-      userName:   profileMap[e.user_id] ?? null,
-      clientName: (e.client as any)?.name ?? null,
-      source:     'calendar' as const,
+      id:          e.id,
+      title:       e.title,
+      date:        e.date,
+      type:        e.type,
+      userId:      e.user_id,
+      userName:    profileMap[e.user_id] ?? null,
+      clientName:  (e.client as any)?.name ?? null,
+      workspaceId: e.workspace_id ?? null,
+      source:      'calendar' as const,
     })),
     ...contents.map((c: any) => ({
-      id:         `content-${c.id}`,
-      title:      c.title,
-      date:       (c.scheduled_at as string).slice(0, 10),
-      type:       'contenu' as const,
-      userId:     ctx.dataOwnerId,
-      userName:   null,
-      clientName: (c.client as any)?.name ?? null,
-      source:     'content' as const,
+      id:          `content-${c.id}`,
+      title:       c.title,
+      date:        (c.scheduled_at as string).slice(0, 10),
+      type:        'contenu' as const,
+      userId:      ctx.dataOwnerId,
+      userName:    null,
+      clientName:  (c.client as any)?.name ?? null,
+      workspaceId: null,
+      source:      'content' as const,
     })),
   ].sort((a, b) => a.date.localeCompare(b.date))
 
@@ -109,13 +113,21 @@ export async function POST(req: Request) {
   const ctx = await getOrgContext()
   if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-  const { title, type, date, client_id, notes } = await req.json()
+  const { title, type, date, client_id, notes, workspace_id: requestedWorkspaceId } = await req.json()
   if (!title || !type || !date) {
     return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 })
   }
 
   const supabase = await createClient()
   const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
+
+  // Choix explicite d'espace (créer dans Betrics depuis "Moi") — owner
+  // uniquement, validé contre tous ses espaces y compris masqués.
+  const { field: workspaceField, error: workspaceError } = resolveWorkspaceWrite(workspaceCtx, ctx.isOwner, requestedWorkspaceId)
+  if (workspaceError) {
+    return NextResponse.json({ error: workspaceError }, { status: 400 })
+  }
+
   const { data, error } = await supabase
     .from('calendar_events')
     .insert({
@@ -125,7 +137,7 @@ export async function POST(req: Request) {
       title,
       date,
       notes: notes || null,
-      ...workspaceWriteField(workspaceCtx),
+      ...workspaceField,
     })
     .select()
     .single()

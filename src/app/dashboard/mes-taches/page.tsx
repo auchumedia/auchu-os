@@ -52,7 +52,7 @@ export default async function MesTachesPage() {
     }, {})
   }
 
-  const defaultWorkspaceId = workspaceCtx.workspaces.find(w => w.kind === 'personal')?.id
+  const defaultWorkspaceId = workspaceCtx.all.find(w => w.kind === 'personal')?.id
 
   return (
     <div className="space-y-6">
@@ -66,7 +66,10 @@ export default async function MesTachesPage() {
         initialTimeTotals={timeTotals}
         pageTitle="Mes tâches"
         groupByMember={false}
-        workspaces={workspaceCtx.workspaces}
+        // workspaceCtx.all (pas .workspaces) : Betrics reste une cible
+        // valide ici (pastille + sélecteur de création) même masqué du
+        // sélecteur d'espaces principal, cf. src/lib/workspaces.ts.
+        workspaces={workspaceCtx.all}
         defaultWorkspaceId={defaultWorkspaceId}
       />
     </div>

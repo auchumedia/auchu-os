@@ -14,8 +14,11 @@ import ModalShell from '@/components/ui/ModalShell'
 // une seule entreprise réelle — n'a aucun sens hors d'AuchuMedia, cf.
 // docs/workspaces-plan.md §2.3) et avec un ajout d'entrée minimal intégré
 // (pas de contact/catégorie de client, ces espaces n'en ont pas). Écrit via
-// /api/finance/revenus /depenses existants — workspace_id est posé côté
-// serveur à partir du cookie courant (src/lib/workspaces.ts), jamais ici.
+// /api/finance/revenus /depenses existants, avec `workspace_id: workspace.id`
+// explicite dans le corps (résolu/validé côté serveur, cf.
+// resolveWorkspaceWrite()) — permet d'afficher cette carte pour un espace
+// différent de l'espace actif (section "Betrics" sur le tableau de bord
+// "Moi", qui l'a absorbé).
 export default function WorkspaceFinanceCard({
   workspace, revenue, expenses, profit,
 }: {
@@ -87,6 +90,7 @@ export default function WorkspaceFinanceCard({
       {formOpen && (
         <EntryModal
           kind={formOpen}
+          workspaceId={workspace.id}
           onClose={() => setFormOpen(null)}
           onCreated={() => { setFormOpen(null); router.refresh() }}
         />
@@ -96,9 +100,10 @@ export default function WorkspaceFinanceCard({
 }
 
 function EntryModal({
-  kind, onClose, onCreated,
+  kind, workspaceId, onClose, onCreated,
 }: {
   kind: 'revenue' | 'expense'
+  workspaceId: string
   onClose: () => void
   onCreated: () => void
 }) {
@@ -115,8 +120,8 @@ function EntryModal({
     setError(null)
     const path = kind === 'revenue' ? 'revenus' : 'depenses'
     const body = kind === 'revenue'
-      ? { amount, entry_date: entryDate, description }
-      : { amount, entry_date: entryDate, category, description }
+      ? { amount, entry_date: entryDate, description, workspace_id: workspaceId }
+      : { amount, entry_date: entryDate, category, description, workspace_id: workspaceId }
 
     const res = await fetch(`/api/finance/${path}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),

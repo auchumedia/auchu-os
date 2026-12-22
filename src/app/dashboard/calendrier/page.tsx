@@ -2,6 +2,7 @@ import { getOrgContext } from '@/lib/org'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
+import { hiddenSiblingWorkspace } from '@/lib/workspaces'
 import CalendrierClient from './CalendrierClient'
 
 export const dynamic = 'force-dynamic'
@@ -20,6 +21,11 @@ export default async function CalendrierPage() {
     .eq('user_id', ctx.dataOwnerId)
     .order('name')
 
+  // Dans "Moi" : propose aussi Betrics (absorbé, masqué du sélecteur
+  // principal) comme cible possible à la création — cf. src/lib/workspaces.ts.
+  const sibling = hiddenSiblingWorkspace(workspaceCtx)
+  const workspaceOptions = sibling ? [workspaceCtx.current, sibling] : undefined
+
   return (
     // key={workspace.id} : CalendrierClient charge ses événements dans un
     // useEffect au montage (fetchEvents) et garde sa propre liste en
@@ -32,6 +38,8 @@ export default async function CalendrierPage() {
       dataOwnerId={ctx.dataOwnerId}
       canManageTeam={ctx.canManageTeamRoles}
       initialClients={clients ?? []}
+      workspaces={workspaceOptions}
+      defaultWorkspaceId={workspaceCtx.current.id}
     />
   )
 }
