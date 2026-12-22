@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tableau de bord AuchuOS</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Manrope',system-ui,sans-serif;color:#0B0B0F}
+button{font-family:inherit;cursor:pointer}
+.g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.s2{grid-column:span 2}
+@media (max-width:1000px){.g{grid-template-columns:minmax(0,1fr)}.s2{grid-column:auto}.rail{flex-direction:row !important}.railpill{flex-direction:row !important}}
+</style>
+</helmet>
+<div style="min-height:100%;box-sizing:border-box;padding:32px;background:linear-gradient(135deg,#DCE9EE 0%,#EEF0F3 45%,#F3DDE5 100%)">
+<div style="max-width:1376px;margin:0 auto;box-sizing:border-box;background:#F0F1F3;border-radius:40px;padding:28px;display:flex;flex-wrap:wrap;gap:24px;box-shadow:0 30px 80px rgba(30,40,70,0.14)">
+
+<aside class="rail" style="display:flex;flex-direction:column;align-items:center;gap:16px;align-self:flex-start">
+<div style="width:64px;height:64px;border-radius:50%;background:#0B0B0F;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:800;letter-spacing:0.14em;line-height:1.25"><span>AUCHU</span><span style="font-weight:300">MEDIA</span></div>
+<nav class="railpill" aria-label="Navigation" style="background:#fff;border-radius:40px;padding:10px;display:flex;flex-direction:column;gap:10px">
+<button aria-label="Accueil" style="width:48px;height:48px;border-radius:50%;border:0;background:#0B0B0F;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></button>
+<button aria-label="Tâches" style="width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:#3A4150;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l2 2 3-3M4 14l2 2 3-3M13 7h7M13 15h7"/></svg></button>
+<button aria-label="Clients" style="width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:#3A4150;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .6 3.2 2.3 3.5 5.2"/></svg></button>
+<button aria-label="Objectifs" style="width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:#3A4150;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></button>
+<button aria-label="Calendrier" style="width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:#3A4150;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
+<button aria-label="Réglages" style="width:48px;height:48px;border-radius:50%;border:0;background:transparent;color:#3A4150;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></button>
+</nav>
+</aside>
+
+<main style="flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:22px">
+
+<header style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
+<div role="tablist" aria-label="Espaces de travail" style="background:#fff;border-radius:40px;padding:6px;display:flex;gap:4px;flex-wrap:wrap">
+<sc-for list="{{workspaces}}" as="w" hint-placeholder-count="3">
+<button role="tab" onClick="{{w.pick}}" style="{{w.style}}">{{w.label}}</button>
+</sc-for>
+<button aria-label="Ajouter un espace" style="width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#3A4150;font-size:20px;line-height:1">+</button>
+</div>
+<div style="display:flex;gap:12px;align-items:center">
+<button aria-label="Notifications" style="width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#0B0B0F;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 1112 0v6l1.5 2h-15zM10 21h4"/></svg></button>
+<div style="background:#fff;border-radius:40px;padding:6px 22px 6px 6px;display:flex;gap:12px;align-items:center">
+<div style="width:44px;height:44px;border-radius:50%;background:#2342C9;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px">RA</div>
+<div style="line-height:1.25"><div style="font-size:12px;color:#5B6472">Bonne soirée !</div><div style="font-weight:700;font-size:15px">Raphaël</div></div>
+</div>
+</div>
+</header>
+
+<div>
+<h1 style="margin:0;font-size:46px;line-height:1.1;font-weight:300;color:#7A828D;letter-spacing:-0.02em">Où en est <b style="font-weight:800;color:#0B0B0F">{{wsName}}</b> ?</h1>
+<p style="margin:10px 0 0;font-size:15px;color:#5B6472">{{wsSub}}</p>
+</div>
+
+<section class="g">
+
+<article class="s2" style="background:#fff;border-radius:32px;padding:26px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+<div><div style="font-size:20px;font-weight:800">Livrables du mois</div><div style="font-size:13px;color:#5B6472;margin-top:2px">Le retard se reporte automatiquement au mois suivant</div></div>
+<span style="background:#F0F1F3;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:700">Décembre 2026</span>
+</div>
+<div style="display:flex;flex-direction:column">
+<sc-for list="{{clients}}" as="c" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid #ECEEF1">
+<div style="width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;background:{{c.tint}}">{{c.ini}}</div>
+<div style="flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><span style="font-weight:700;font-size:15px">{{c.name}}</span><span style="font-size:13px;font-weight:700">{{c.count}}</span></div>
+<div style="font-size:12.5px;margin:2px 0 8px;color:{{c.noteColor}}">{{c.note}}</div>
+<div style="height:8px;border-radius:8px;background:#ECEEF1;overflow:hidden"><div style="height:100%;border-radius:8px;background:{{c.bar}};width:{{c.w}}"></div></div>
+</div>
+</div>
+</sc-for>
+</div>
+</article>
+
+<article style="background:#fff;border-radius:32px;padding:26px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+<div><div style="font-size:14px;color:#5B6472;font-weight:600">Revenus · 6 mois</div><div style="font-size:32px;font-weight:800;letter-spacing:-0.02em;margin-top:2px">12 532 $</div><div style="font-size:12.5px;color:#0F7A43;font-weight:700">Novembre · meilleur mois</div></div>
+<span style="width:40px;height:40px;border-radius:50%;background:#0B0B0F;color:#fff;display:flex;align-items:center;justify-content:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></span>
+</div>
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;height:300px;margin-top:auto">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="6">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:flex-end;height:100%">
+<div style="width:100%;max-width:38px;border-radius:20px;background:{{b.bg}};height:{{b.h}}"></div>
+<span style="font-size:11.5px;color:#5B6472;font-weight:600">{{b.m}}</span>
+</div>
+</sc-for>
+</div>
+</article>
+
+<sc-if value="{{isAuchu}}" hint-placeholder-val="{{ true }}">
+<article style="background:#0B0B0F;color:#fff;border-radius:32px;padding:26px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px;font-weight:600;color:#B7BDC8">Ce mois-ci</span><span style="font-size:12px;background:#1E2230;border-radius:16px;padding:6px 12px;font-weight:700;display:flex;align-items:center;gap:6px"><span style="width:7px;height:7px;border-radius:50%;background:#4ADE80"></span>QuickBooks</span></div>
+<div><div style="font-size:13px;color:#B7BDC8">Profit</div><div style="font-size:34px;font-weight:800;letter-spacing:-0.02em">6 250 $</div></div>
+<div style="display:flex;height:10px;border-radius:10px;overflow:hidden;gap:3px"><div style="flex:8400;background:#fff;border-radius:10px"></div><div style="flex:2150;background:#5C6479;border-radius:10px"></div></div>
+<div style="display:flex;justify-content:space-between;gap:12px;font-size:13px">
+<div><div style="color:#B7BDC8">Revenus</div><div style="font-weight:800;font-size:17px;margin-top:2px">8 400 $</div></div>
+<div style="text-align:right"><div style="color:#B7BDC8">Dépenses</div><div style="font-weight:800;font-size:17px;margin-top:2px">2 150 $</div></div>
+</div>
+<div style="font-size:12.5px;color:#B7BDC8;border-top:1px solid #242838;padding-top:12px">Synchronisé il y a 12 min · Agence Auchu Media Inc</div>
+</article>
+</sc-if>
+<sc-if value="{{notAuchu}}" hint-placeholder-val="{{ false }}">
+<article style="background:#0B0B0F;color:#fff;border-radius:32px;padding:26px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:14px;font-weight:600;color:#B7BDC8">Objectif du mois</span><span style="font-size:12px;background:#1E2230;border-radius:16px;padding:6px 12px;font-weight:700">Revenus</span></div>
+<div style="display:flex;align-items:center;gap:22px">
+<svg width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="70 % de l'objectif atteint"><circle cx="60" cy="60" r="50" fill="none" stroke="#242838" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="220 314" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" fill="#fff" font-family="Manrope,system-ui,sans-serif" font-weight="800" font-size="24">70%</text></svg>
+<div><div style="font-size:30px;font-weight:800;letter-spacing:-0.02em">8 400 $</div><div style="font-size:13px;color:#B7BDC8;margin-top:2px">sur 12 000 $</div></div>
+</div>
+<div style="font-size:13px;color:#B7BDC8;border-top:1px solid #242838;padding-top:14px">Il reste <b style="color:#fff">3 600 $</b> à facturer d'ici le 31 décembre.</div>
+</article>
+</sc-if>
+
+<article style="background:#fff;border-radius:32px;padding:26px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:20px;font-weight:800">Équipe et accès</div><button style="border:0;background:#F0F1F3;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:700;color:#0B0B0F">Inviter</button></div>
+<div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;border-radius:50%;background:#2342C9;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">RA</div><div style="flex:1"><div style="font-weight:700;font-size:14px">Raphaël</div><div style="font-size:12.5px;color:#5B6472">Fondateur · accès complet</div></div></div>
+<div style="background:#F0F1F3;border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:12px"><div style="width:40px;height:40px;border-radius:50%;background:#0B0B0F;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px">BS</div><div style="flex:1"><div style="font-weight:700;font-size:14px">Benjamin</div><div style="font-size:12.5px;color:#5B6472">Invité · AuchuMedia</div></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<sc-for list="{{perms}}" as="p" hint-placeholder-count="4">
+<span style="border-radius:16px;padding:6px 12px;font-size:12.5px;font-weight:700;background:{{p.bg}};color:{{p.fg}}">{{p.label}}</span>
+</sc-for>
+</div>
+</div>
+</article>
+
+<article style="background:#fff;border-radius:32px;padding:26px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:20px;font-weight:800">Décembre 2026</div><span style="font-size:12.5px;color:#5B6472">Pause Cardinal</span></div>
+<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px;text-align:center">
+<sc-for list="{{dow}}" as="d" hint-placeholder-count="7"><div style="font-size:11.5px;color:#5B6472;font-weight:700;padding-bottom:6px">{{d}}</div></sc-for>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="35">
+<div style="height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;font-size:13px;font-weight:600;position:relative;{{d.style}}">{{d.n}}<span style="position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:{{d.dot}}"></span></div>
+</sc-for>
+</div>
+</article>
+
+<article class="s2" style="background:#fff;border-radius:32px;padding:26px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="font-size:20px;font-weight:800">Cette semaine</div><span style="font-size:13px;color:#5B6472;font-weight:600">1 sur 4 terminée</span></div>
+<sc-for list="{{tasks}}" as="t" hint-placeholder-count="4">
+<div style="display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #ECEEF1">
+<div style="width:42px;height:42px;flex:none;border-radius:50%;background:#F0F1F3;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800">{{t.day}}</div>
+<div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14.5px">{{t.title}}</div><div style="font-size:12.5px;color:#5B6472">{{t.space}}</div></div>
+<span style="border-radius:16px;padding:6px 14px;font-size:12.5px;font-weight:700;background:{{t.bg}};color:{{t.fg}}">{{t.state}}</span>
+</div>
+</sc-for>
+</article>
+
+<article style="background:linear-gradient(160deg,#2342C9 0%,#1B2F8F 100%);color:#fff;border-radius:32px;padding:26px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:10px"><span style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.18);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg></span><span style="font-size:14px;font-weight:700">Résumé de la semaine</span></div>
+<p style="margin:0;font-size:15px;line-height:1.55;color:#EAEFFF">Cardinal reprend en janvier avec 3 livrables à rattraper. Maher a une vidéo en retard. Novembre reste ton meilleur mois sur six, et décembre affiche déjà 6 250 $ de profit.</p>
+<div style="margin-top:auto;background:rgba(255,255,255,0.14);border-radius:24px;padding:14px 18px;font-size:13.5px;color:#EAEFFF">Pose une question sur tes espaces…</div>
+</article>
+
+</section>
+<p style="margin:0;font-size:12.5px;color:#5B6472;text-align:center">Maquette d'orientation · chiffres d'exemple, sauf les livrables et les noms de clients repris de l'app actuelle. Dans Betrics et Perso, la carte du haut devient un objectif de revenu.</p>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1360}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { ws: 'auchu' }; }
+  renderVals() {
+    const ws = this.state.ws;
+    const defs = [
+      { id: 'auchu', label: 'AuchuMedia', name: 'AuchuMedia', sub: 'AuchuMedia · 5 clients actifs · 2 membres' },
+      { id: 'betrics', label: 'Betrics', name: 'Betrics', sub: 'Betrics · lancement de l\u2019app · espace en préparation' },
+      { id: 'perso', label: 'Perso', name: 'ton espace perso', sub: 'Personnel · branding et objectifs, visible par toi seul' }
+    ];
+    const cur = defs.find((d) => d.id === ws);
+    const workspaces = defs.map((d) => ({
+      label: d.label,
+      pick: () => this.setState({ ws: d.id }),
+      style: 'border:0;border-radius:32px;padding:11px 20px;font-size:14px;font-weight:700;' + (d.id === ws ? 'background:#0B0B0F;color:#fff' : 'background:transparent;color:#3A4150')
+    }));
+    const red = '#B3261E', mute = '#5B6472';
+    const raw = [
+      ['Cardinal Asphalte', 'CA', '#B3261E', '3 en retard · pause en décembre', red, 0, 3, '#B3261E'],
+      ['Raf & Steve Maher', 'RM', '#2342C9', '1 en retard · 5 à livrer', red, 2, 6, '#0B0B0F'],
+      ['Bâton Rouge Vaudreuil', 'BR', '#0B0B0F', '4 à livrer d\u2019ici la fin du mois', mute, 3, 4, '#0B0B0F'],
+      ['Lemire', 'LE', '#0F7A43', '4 à livrer d\u2019ici la fin du mois', mute, 2, 4, '#0B0B0F'],
+      ['Nor-Can', 'NC', '#7A4DD8', 'À jour ✓', '#0F7A43', 4, 4, '#0F7A43']
+    ];
+    const clients = raw.map((r) => ({
+      name: r[0], ini: r[1], tint: r[2], note: r[3], noteColor: r[4],
+      count: r[5] + ' / ' + r[6], w: Math.round((r[5] / r[6]) * 100) + '%', bar: r[7]
+    }));
+    const vals = [['Juil', 6200], ['Août', 8100], ['Sept', 7400], ['Oct', 9800], ['Nov', 12532], ['Déc', 8400]];
+    const bars = vals.map((v, i) => ({
+      m: v[0], h: Math.round((v[1] / 12532) * 230) + 'px', bg: i === 5 ? '#0B0B0F' : '#E1E4E9'
+    }));
+    const perms = [
+      { label: 'Livrables', on: true }, { label: 'Insight', on: true },
+      { label: 'Finances', on: false }, { label: 'Clients', on: false }
+    ].map((p) => ({
+      label: (p.on ? '✓ ' : '✕ ') + p.label,
+      bg: p.on ? '#0B0B0F' : '#fff', fg: p.on ? '#fff' : '#5B6472'
+    }));
+    const days = [{ n: '', style: '', dot: 'transparent' }];
+    const marks = { 10: 1, 17: 1, 22: 1, 29: 1 };
+    for (let n = 1; n <= 31; n++) {
+      days.push({
+        n: String(n),
+        style: n === 21 ? 'background:#0B0B0F;color:#fff' : 'color:#0B0B0F',
+        dot: marks[n] ? (n === 21 ? '#fff' : '#2342C9') : 'transparent'
+      });
+    }
+    const tasks = [
+      { day: 'Lun', title: 'Livrer 2 vidéos', space: 'Bâton Rouge Vaudreuil', state: 'Terminé', bg: '#E4F4EA', fg: '#0F7A43' },
+      { day: 'Mar', title: 'Rapport Insight de novembre', space: 'Lemire', state: 'À faire', bg: '#F0F1F3', fg: '#0B0B0F' },
+      { day: 'Mer', title: 'Spécifications de l\u2019app', space: 'Betrics', state: 'À faire', bg: '#F0F1F3', fg: '#0B0B0F' },
+      { day: 'Ven', title: 'Planifier janvier : reprise de Cardinal', space: 'AuchuMedia', state: 'En retard', bg: '#FBE7E5', fg: '#B3261E' }
+    ];
+    return { isAuchu: ws === 'auchu', notAuchu: ws !== 'auchu', workspaces, wsName: cur.name, wsSub: cur.sub, clients, bars, perms, days, tasks, dow: ['Lu', 'Ma', 'Me', 'Je', 'Ve', 'Sa', 'Di'] };
+  }
+}
+</script>
+</body>
+</html>

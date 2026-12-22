@@ -1,10 +1,24 @@
+import { Manrope } from 'next/font/google'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getOrgContext } from '@/lib/org'
 import Sidebar from '@/components/layout/Sidebar'
+import Header from '@/components/layout/Header'
 import BottomNav from '@/components/layout/BottomNav'
 import { TimerProvider } from '@/lib/timer/TimerContext'
 import ActiveTimerBanner from '@/components/timer/ActiveTimerBanner'
+
+// Police dédiée à la refonte visuelle de la coquille (barre latérale,
+// en-tête) et du tableau de bord — jamais appliquée globalement : seuls les
+// éléments avec la classe `font-manrope` l'utilisent (cf. tailwind.config.ts).
+// Le reste du dashboard (Tâches, Contacts, etc.) garde font-sans (DM Sans)
+// tant que sa propre refonte visuelle n'est pas faite.
+const manrope = Manrope({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700', '800'],
+  variable: '--font-manrope',
+  display: 'swap',
+})
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient()
@@ -49,18 +63,35 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <TimerProvider initialActiveEntry={initialActiveEntry}>
-      <div className="flex min-h-screen">
-        <Sidebar
-          agencyName={ctx?.org?.name || user.user_metadata?.agency_name || 'Mon agence'}
-          userName={ctx?.userName || user.email || ''}
-          role={ctx?.role || 'owner'}
-        />
-        <main className="flex-1 overflow-auto md:ml-[108px]">
-          <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 md:py-8 pb-24 md:pb-8">
-            <ActiveTimerBanner />
-            {children}
-          </div>
-        </main>
+      {/* Fond de page en dégradé très doux (bleu-gris pâle → rose pâle) */}
+      <div
+        className="min-h-screen p-3 md:p-8"
+        style={{ background: 'linear-gradient(135deg, #DCE9EE 0%, #EEF0F3 45%, #F3DDE5 100%)' }}
+      >
+        {/* Panneau principal — très arrondi, grosse ombre douce */}
+        <div
+          className={`${manrope.variable} max-w-[1440px] mx-auto bg-[#F0F1F3] rounded-[28px] md:rounded-[40px] p-3 md:p-7 flex flex-col md:flex-row gap-5 md:gap-7`}
+          style={{ boxShadow: '0 30px 80px rgba(30,40,70,0.14)' }}
+        >
+          <Sidebar
+            agencyName={ctx?.org?.name || user.user_metadata?.agency_name || 'Mon agence'}
+            userName={ctx?.userName || user.email || ''}
+            role={ctx?.role || 'owner'}
+          />
+          <main className="flex-1 min-w-0 flex flex-col gap-6">
+            <Header
+              orgName={ctx?.org?.name || user.user_metadata?.agency_name || 'AuchuOS'}
+              userName={ctx?.userName || user.email || ''}
+            />
+            {/* Même largeur/espacement qu'avant pour les pages non encore
+                refaites visuellement (Contacts, Tâches, Équipe, etc.) —
+                seuls le fond et l'en-tête changent pour elles. */}
+            <div className="max-w-6xl w-full mx-auto pb-24 md:pb-8">
+              <ActiveTimerBanner />
+              {children}
+            </div>
+          </main>
+        </div>
         <BottomNav role={ctx?.role || 'owner'} />
       </div>
     </TimerProvider>

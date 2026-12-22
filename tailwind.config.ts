@@ -67,11 +67,19 @@ const config: Config = {
         sans:    ['var(--font-dm-sans)', 'system-ui', 'sans-serif'],
         display: ['var(--font-bebas)', 'system-ui', 'sans-serif'],
         mono:    ['JetBrains Mono', 'monospace'],
+        // Police dédiée à la refonte visuelle du tableau de bord et de la
+        // coquille (barre latérale, en-tête) — jamais appliquée globalement,
+        // seulement via la classe `font-manrope` posée sur ces écrans précis
+        // (cf. dashboard/layout.tsx). Les autres pages du dashboard restent
+        // en font-sans (DM Sans) jusqu'à une phase suivante.
+        manrope: ['var(--font-manrope)', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         'xl': '12px',
         '2xl': '16px',
         '3xl': '24px',
+        '4xl': '32px',
+        '5xl': '40px',
       },
     },
   },

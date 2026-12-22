@@ -154,6 +154,20 @@ export function avatarColorFromName(name: string) {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length]
 }
 
+// Variante pleine couleur (fond saturé, texte blanc) du même hash — utilisée
+// par les cartes du tableau de bord (bento) où le placeholder doit ressortir
+// sur fond blanc, contrairement à avatarColorFromName (pastel, listes denses).
+const AVATAR_SOLID_COLORS = [
+  'bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-lime-600', 'bg-teal-500',
+  'bg-cyan-600', 'bg-blue-600', 'bg-slate-600', 'bg-violet-500', 'bg-fuchsia-500',
+]
+
+export function avatarSolidColorFromName(name: string) {
+  let hash = 0
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0
+  return AVATAR_SOLID_COLORS[hash % AVATAR_SOLID_COLORS.length]
+}
+
 // ─── ID generation ────────────────────────────────────────────────────────────
 export function generateId() {
   return Math.random().toString(36).substring(2, 11)
