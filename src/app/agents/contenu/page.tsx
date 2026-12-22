@@ -1,7 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { Sparkles, Copy, RefreshCw, Check } from 'lucide-react'
+import { Sparkles, Copy, RefreshCw, Check, Loader2 } from 'lucide-react'
+import PageHeader from '@/components/ui/PageHeader'
+import BentoCard from '@/components/ui/BentoCard'
+import PillTabs from '@/components/ui/PillTabs'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 const MODES = [
   { id: 'social', label: 'Post social', icon: '📱' },
@@ -63,43 +67,27 @@ export default function AgentContenuPage() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      {/* Header */}
-      <div>
-        <div className="flex items-center gap-2 mb-1">
-          <div className="w-8 h-8 bg-auchu-100 rounded-lg flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-auchu-600" />
-          </div>
-          <h1 className="page-title">Agent contenu</h1>
-        </div>
-        <p className="text-sm text-gray-500">Génère du contenu professionnel pour tes contacts en secondes</p>
-      </div>
+      <PageHeader
+        title={<>Agent <b>contenu</b></>}
+        subtitle="Génère du contenu professionnel pour tes contacts en secondes"
+      />
 
-      <div className="grid grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Formulaire */}
-        <div className="col-span-2 space-y-5">
+        <div className="lg:col-span-2 space-y-5">
           {/* Modes */}
-          <div className="card">
-            <label className="label">Type de contenu</label>
-            <div className="flex flex-wrap gap-2">
-              {MODES.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setMode(m.id)}
-                  className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm border transition-colors ${
-                    mode === m.id
-                      ? 'bg-auchu-500 border-auchu-500 text-white font-medium'
-                      : 'bg-white border-gray-200 text-gray-600 hover:border-gray-300'
-                  }`}
-                >
-                  <span>{m.icon}</span>
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
+          <BentoCard>
+            <label className="label mb-1.5">Type de contenu</label>
+            <PillTabs
+              aria-label="Type de contenu"
+              active={mode}
+              onChange={setMode}
+              items={MODES.map(m => ({ key: m.id, label: <span className="inline-flex items-center gap-1.5">{m.icon} {m.label}</span> }))}
+            />
+          </BentoCard>
 
           {/* Champs */}
-          <div className="card space-y-4">
+          <BentoCard className="space-y-4">
             <div>
               <label className="label">Contact / marque</label>
               <input
@@ -137,7 +125,7 @@ export default function AgentContenuPage() {
                 </select>
               </div>
             </div>
-          </div>
+          </BentoCard>
 
           {error && (
             <div className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
@@ -145,32 +133,32 @@ export default function AgentContenuPage() {
             </div>
           )}
 
-          <button onClick={generate} disabled={loading} className="btn-primary w-full justify-center py-3">
-            {loading ? <span className="spinner" /> : <Sparkles className="w-4 h-4" />}
+          <PrimaryButton onClick={generate} disabled={loading} className="w-full justify-center py-3">
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
             {loading ? 'L\'agent rédige...' : 'Générer le contenu'}
-          </button>
+          </PrimaryButton>
         </div>
 
         {/* Ton sidebar */}
         <div>
-          <div className="card">
-            <label className="label">Ton de la marque</label>
+          <BentoCard>
+            <label className="label mb-1.5">Ton de la marque</label>
             <div className="space-y-1.5">
               {TONES.map((t) => (
                 <button
                   key={t}
                   onClick={() => setTone(t)}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                  className={`w-full text-left px-3 py-2 rounded-full text-sm transition-colors ${
                     tone === t
-                      ? 'bg-auchu-50 text-auchu-700 font-medium'
-                      : 'text-gray-600 hover:bg-gray-50'
+                      ? 'bg-[#0B0B0F] text-white font-bold'
+                      : 'text-gray-600 hover:bg-[#F0F1F3]'
                   }`}
                 >
                   {t}
                 </button>
               ))}
             </div>
-          </div>
+          </BentoCard>
         </div>
       </div>
 
@@ -178,15 +166,15 @@ export default function AgentContenuPage() {
       {variants.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-gray-900">{variants.length} variantes générées</h2>
-            <button onClick={generate} className="btn-ghost text-xs">
+            <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">{variants.length} variantes générées</h2>
+            <SecondaryButton onClick={generate}>
               <RefreshCw className="w-3.5 h-3.5" />
               Régénérer
-            </button>
+            </SecondaryButton>
           </div>
 
           {variants.map((v, i) => (
-            <div key={i} className="card relative">
+            <BentoCard key={i} className="relative">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <span className={`badge text-xs ${
                   i === 0 ? 'badge-blue' : i === 1 ? 'badge-green' : 'badge-purple'
@@ -195,7 +183,7 @@ export default function AgentContenuPage() {
                 </span>
                 <button
                   onClick={() => copyVariant(v.body, i)}
-                  className="btn-ghost text-xs py-1 px-2 flex-shrink-0"
+                  className="flex items-center gap-1 text-xs py-1 px-2 flex-shrink-0 rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-[#F0F1F3] transition-colors"
                 >
                   {copiedIdx === i ? (
                     <><Check className="w-3.5 h-3.5 text-green-600" /> Copié</>
@@ -205,7 +193,7 @@ export default function AgentContenuPage() {
                 </button>
               </div>
               <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{v.body}</p>
-            </div>
+            </BentoCard>
           ))}
         </div>
       )}
