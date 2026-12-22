@@ -1,24 +1,9 @@
-import { createClient } from '@/lib/supabase/server'
-import { redirect } from 'next/navigation'
-import Sidebar from '@/components/layout/Sidebar'
+import AppShell from '@/components/layout/AppShell'
 
-export default async function AgentsLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) redirect('/auth/login')
-
+export default function AgentsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen">
-      <Sidebar
-        agencyName={user.user_metadata?.agency_name}
-        userName={user.user_metadata?.full_name}
-      />
-      <main className="flex-1 overflow-auto" style={{ marginLeft: 'var(--sidebar-width, 108px)' }}>
-        <div className="max-w-4xl mx-auto px-6 py-8">
-          {children}
-        </div>
-      </main>
-    </div>
+    <AppShell>
+      <div className="max-w-4xl">{children}</div>
+    </AppShell>
   )
 }
