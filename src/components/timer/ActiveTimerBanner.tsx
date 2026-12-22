@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Pause, Play, Square } from 'lucide-react'
 import { useTimer } from '@/lib/timer/TimerContext'
@@ -36,9 +35,11 @@ export default function ActiveTimerBanner() {
           {onTachesPage ? (
             <span>{activeEntry.task_title || 'Tâche'}</span>
           ) : (
-            <Link href="/dashboard/taches" prefetch={false} className="underline underline-offset-2 hover:no-underline">
+            // Rechargement complet (/dashboard/taches dépend de l'espace
+            // actif) — cf. src/lib/nav.ts WORKSPACE_DEPENDENT_HREFS.
+            <a href="/dashboard/taches" className="underline underline-offset-2 hover:no-underline">
               {activeEntry.task_title || 'Tâche'}
-            </Link>
+            </a>
           )}
           {' '}— <span className="tabular-nums">{formatDurationWithSeconds(elapsedSeconds)}</span>
         </p>

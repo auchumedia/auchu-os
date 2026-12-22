@@ -86,15 +86,20 @@ export default async function BentoGoal({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {/* key={workspace.id} : ces composants client copient leurs props
-            dans un useState au montage (titre/montant/période de l'objectif,
-            contenu des notes) — sans key, React se contente de mettre à jour
-            les props sur l'instance déjà montée et l'état interne reste
-            celui de l'espace précédent après un changement d'espace
-            (router.refresh() dans WorkspaceSwitcher ne force pas leur
-            remontage à lui seul). */}
+        {/* key={`<slot>-${workspace.id}`} : ces composants client copient
+            leurs props dans un useState au montage (titre/montant/période de
+            l'objectif, contenu des notes) — sans key, React se contente de
+            mettre à jour les props sur l'instance déjà montée et l'état
+            interne reste celui de l'espace précédent après un changement
+            d'espace. Préfixe distinct par composant obligatoire : les trois
+            partagaient littéralement `key={workspace.id}` — des clés
+            dupliquées entre frères dans le même conteneur, que React ne
+            supporte pas (sa réconciliation ne garde qu'une correspondance
+            clé→fibre par valeur de clé) et qui pouvait faire perdre à React
+            la bonne position de ces nœuds lors d'un changement d'arbre
+            simultané (bug du 2026-12-22). */}
         <GoalCard
-          key={workspace.id}
+          key={`goal-${workspace.id}`}
           workspace={workspace}
           goal={goal}
           currentAmount={currentPeriodAmount}
@@ -103,7 +108,7 @@ export default async function BentoGoal({
         <RevenueChartCard data={sixMonthRevenue} />
 
         <WorkspaceFinanceCard
-          key={workspace.id}
+          key={`finance-${workspace.id}`}
           workspace={workspace}
           revenue={thisMonth.revenue}
           expenses={thisMonth.expenses}
@@ -114,7 +119,7 @@ export default async function BentoGoal({
 
         <WeekTasksCard tasks={weekTasks} />
 
-        <NotesCard key={workspace.id} initialContent={noteRes.data?.content ?? ''} />
+        <NotesCard key={`notes-${workspace.id}`} initialContent={noteRes.data?.content ?? ''} />
       </div>
     </div>
   )

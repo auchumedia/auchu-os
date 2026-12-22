@@ -61,11 +61,17 @@ export default function Sidebar({
             item.href === '/dashboard'
               ? pathname === '/dashboard'
               : pathname.startsWith(item.href)
+          // Rechargement complet (<a>, pas <Link>) pour les pages dont le
+          // contenu dépend de l'espace actif — cf. WORKSPACE_DEPENDENT_HREFS
+          // (src/lib/nav.ts). La navigation douce de Next.js peut réutiliser
+          // le rendu d'un autre espace malgré prefetch={false}/staleTimes=0
+          // (cache du routeur client, hors de notre contrôle) — incident du
+          // 2026-12-22. Un <a> garantit un document entièrement neuf.
+          const Tag: any = WORKSPACE_DEPENDENT_HREFS.has(item.href) ? 'a' : Link
           return (
-            <Link
+            <Tag
               key={item.href}
               href={item.href}
-              prefetch={WORKSPACE_DEPENDENT_HREFS.has(item.href) ? false : undefined}
               aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
@@ -75,7 +81,7 @@ export default function Sidebar({
             >
               <Icon className="w-[18px] h-[18px]" aria-hidden="true" />
               <SidebarTooltip label={item.label} />
-            </Link>
+            </Tag>
           )
         })}
       </nav>

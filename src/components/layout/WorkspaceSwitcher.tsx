@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn, getInitials } from '@/lib/utils'
 import type { Workspace } from '@/lib/workspaces'
@@ -12,30 +11,26 @@ import { WORKSPACE_COOKIE } from '@/lib/workspaces'
 // préférence d'affichage, jamais une frontière de sécurité (RLS inchangée,
 // cf. migrations 059/060) — pas besoin de passer par une route API.
 //
-// router.refresh() relit le cookie côté serveur (dashboard/layout.tsx,
-// dashboard/page.tsx, etc.) et renvoie des props fraîches aux composants
-// serveur — mais les composants CLIENT enfants (TachesBoard, GoalCard,
-// NotesCard…) qui copient ces props dans un useState au montage ne se
-// resynchronisent pas tout seuls : c'est le key={workspace.id} posé sur ces
-// composants, côté serveur, qui force leur remontage (cf. BentoGoal.tsx,
-// dashboard/taches/page.tsx, dashboard/calendrier/page.tsx).
+// Rechargement complet du document (window.location.assign), PAS
+// router.refresh() : la navigation douce de Next.js peut réutiliser le
+// rendu d'un autre espace malgré prefetch={false}/staleTimes=0 côté config
+// (cache du routeur client, hors de notre contrôle — incident du
+// 2026-12-22). Un rechargement complet relit systématiquement le cookie
+// côté serveur sans traverser aucun cache client.
 export default function WorkspaceSwitcher({
   workspaces, currentId,
 }: {
   workspaces: Workspace[]
   currentId: string
 }) {
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
   const [pendingId, setPendingId] = useState<string | null>(null)
+  const isPending = pendingId !== null
 
   function pick(id: string) {
     if (id === currentId || isPending) return
     setPendingId(id)
     document.cookie = `${WORKSPACE_COOKIE}=${id}; path=/; max-age=31536000; samesite=lax`
-    startTransition(() => {
-      router.refresh()
-    })
+    window.location.assign(window.location.pathname)
   }
 
   return (

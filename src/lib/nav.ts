@@ -7,15 +7,13 @@ export type NavItem = { href: string; icon: React.ElementType; label: string }
 export type NavSection = { key: 'principal' | 'equipe' | 'compte'; label: string; items: NavItem[] }
 
 // Routes dont le contenu dépend de l'espace actif (workspace_id) — leurs
-// <Link> ne doivent jamais être prefetchées automatiquement (prefetch=false
-// côté appelant, cf. Sidebar.tsx/BottomNav.tsx). Un <Link> persistant
-// (jamais démonté entre deux pages du dashboard, comme ceux de la nav) ne
-// se prefetch qu'UNE fois pour toute la session cliente — une garde
-// interne à Next.js (module-level dans next/dist/client/link.js) que
-// router.refresh() ne réinitialise jamais. Un changement d'espace ultérieur
-// ne redéclenche donc aucun nouveau prefetch, et le payload mis en cache
-// peut mélanger le rendu d'un autre espace à l'écran — cause racine de
-// l'incident du 2026-12-22.
+// liens doivent être de simples <a href> (rechargement complet du
+// document), jamais un <Link> Next.js, cf. Sidebar.tsx/BottomNav.tsx/
+// ActiveTimerBanner.tsx/Bento.tsx. La navigation douce de Next.js (cache du
+// routeur client) peut réutiliser le rendu d'un autre espace malgré
+// prefetch={false} et staleTimes=0 — essayé, insuffisant (incident du
+// 2026-12-22). Un <a> classique garantit un document entièrement neuf à
+// chaque clic, sans traverser aucun cache client.
 export const WORKSPACE_DEPENDENT_HREFS = new Set(['/dashboard', '/dashboard/taches', '/dashboard/calendrier'])
 
 // Structure exacte requise partout (sidebar desktop + bottom nav mobile) :
