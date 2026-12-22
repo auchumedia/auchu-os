@@ -212,7 +212,27 @@ export default function InvoiceMembreDetail({ invoice: initial, org, member, vie
           )}
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Cartes empilées sous md — un <table> reste illisible/étroit en
+            dessous de ~400px même avec défilement horizontal. */}
+        <div className="md:hidden divide-y divide-[#ECEEF1] -mx-6">
+          {items.map((item, i) => (
+            <div key={i} className="flex items-start justify-between gap-3 px-6 py-3">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">{item.description}</p>
+                {invoice.billing_mode === 'hourly' && (
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    {item.hours}h · {formatCurrency(item.rate ?? 0, invoice.currency)}/h
+                  </p>
+                )}
+              </div>
+              <p className="text-sm font-semibold text-gray-900 tabular-nums flex-shrink-0">
+                {formatCurrency(item.amount, invoice.currency)}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="hidden md:block overflow-x-auto">
           <table className="table">
             <thead>
               <tr>

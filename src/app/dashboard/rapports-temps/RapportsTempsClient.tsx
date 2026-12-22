@@ -243,7 +243,29 @@ function ReportTable({
           <p className="text-sm text-gray-400">{empty}</p>
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <>
+        {/* Cartes empilées sous md — un <table> reste illisible/étroit en
+            dessous de ~400px même avec défilement horizontal. */}
+        <div className="md:hidden divide-y divide-[#ECEEF1]">
+          {rows.map((row, i) => (
+            <div key={i} className="px-4 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm font-semibold text-gray-900 min-w-0 truncate">{row[0]}</p>
+                <p className="text-sm font-bold text-[#0B0B0F] tabular-nums flex-shrink-0">{row[row.length - 1]}</p>
+              </div>
+              {row.length > 2 && (
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                  {row.slice(1, -1).map((cell, j) => (
+                    <p key={j} className="text-xs text-gray-400 truncate">
+                      <span className="text-gray-300">{headers[j + 1]} : </span>{cell}
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="hidden md:block overflow-x-auto">
           <table className="table">
             <thead>
               <tr>
@@ -274,6 +296,7 @@ function ReportTable({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </BentoCard>
   )
