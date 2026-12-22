@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { Plus, Calendar, Trash2, X, Loader2, ListTodo, ArrowRight, CheckCheck } from 'lucide-react'
 import type { Task, TaskPriority, TaskStatus } from '@/types'
 import { cn, formatDate, PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/lib/utils'
+import BentoCard from '@/components/ui/BentoCard'
+import { PrimaryButton } from '@/components/ui/Button'
 
 interface MemberOption { id: string; name: string }
 
@@ -122,18 +124,18 @@ export default function ClientTasksTab({ clientId, initialTasks, teamMembers, ca
       <div className="flex items-center justify-between">
         <p className="text-sm text-gray-500">{tasks.length} tâche{tasks.length !== 1 ? 's' : ''} liée{tasks.length !== 1 ? 's' : ''} à ce client</p>
         {canCreate && (
-          <button onClick={() => setIsModalOpen(true)} className="btn-primary text-sm">
+          <PrimaryButton onClick={() => setIsModalOpen(true)} className="text-sm">
             <Plus className="w-3.5 h-3.5" />
             Nouvelle tâche
-          </button>
+          </PrimaryButton>
         )}
       </div>
 
       {tasks.length === 0 ? (
-        <div className="card text-center py-14">
+        <BentoCard className="text-center py-14">
           <ListTodo className="w-8 h-8 text-gray-200 mx-auto mb-2" />
           <p className="text-sm text-gray-400">Aucune tâche liée à ce contact pour l'instant.</p>
-        </div>
+        </BentoCard>
       ) : (
         <div className="space-y-6">
           {COLUMNS.map(status => {

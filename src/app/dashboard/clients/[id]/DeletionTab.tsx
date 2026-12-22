@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AlertTriangle, Trash2, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import BentoCard from '@/components/ui/BentoCard'
 
 // ─── Onglet "Suppression" — owner UNIQUEMENT (cf. ClientDetail.tsx,
 // canDeleteClient). Suppression définitive et irréversible d'un client :
@@ -88,12 +89,12 @@ export default function DeletionTab({ clientId, clientName, clientStatus }: Prop
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
-      <div className="card border-red-200 bg-red-50">
+    <div className="space-y-5 max-w-2xl">
+      <BentoCard className="bg-red-50">
         <div className="flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
           <div>
-            <h2 className="font-semibold text-red-800">Zone dangereuse</h2>
+            <h2 className="font-extrabold text-red-800">Zone dangereuse</h2>
             <p className="text-sm text-red-700 mt-1">
               Cette action supprime <span className="font-semibold">définitivement</span> ce contact et les
               données listées ci-dessous. Elle est <span className="font-semibold">irréversible</span> — il
@@ -101,49 +102,49 @@ export default function DeletionTab({ clientId, clientName, clientStatus }: Prop
             </p>
           </div>
         </div>
-      </div>
+      </BentoCard>
 
       {!isInactive && (
-        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
+        <BentoCard className="bg-amber-50 text-sm text-amber-800">
           Passe d'abord le client en inactif (onglet "Vue d'ensemble") avant de pouvoir le supprimer.
-        </div>
+        </BentoCard>
       )}
 
-      {loadError && <div className="card border-red-200 bg-red-50 text-red-700 text-sm p-4">{loadError}</div>}
+      {loadError && <BentoCard className="bg-red-50 text-red-700 text-sm">{loadError}</BentoCard>}
 
       {loading ? (
-        <div className="card animate-pulse h-40" />
+        <BentoCard className="animate-pulse h-40" />
       ) : summary && (
         <>
-          <div className="card">
-            <h3 className="text-sm font-semibold text-gray-900 mb-1">Supprimé en cascade</h3>
+          <BentoCard>
+            <h3 className="text-[16px] font-extrabold text-[#0B0B0F] mb-1">Supprimé en cascade</h3>
             <p className="text-xs text-gray-400 mb-3">Ces lignes disparaissent avec le client.</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
               {Object.entries(summary.cascade).map(([key, count]) => (
-                <div key={key} className={cn('flex items-center justify-between rounded-lg px-3 py-2', count > 0 ? 'bg-red-50' : 'bg-gray-50')}>
+                <div key={key} className={cn('flex items-center justify-between rounded-lg px-3 py-2', count > 0 ? 'bg-red-50' : 'bg-[#F0F1F3]')}>
                   <span className="text-gray-600 truncate pr-2">{CASCADE_LABELS[key] ?? key}</span>
                   <span className={cn('font-semibold flex-shrink-0', count > 0 ? 'text-red-700' : 'text-gray-400')}>{count}</span>
                 </div>
               ))}
             </div>
-          </div>
+          </BentoCard>
 
-          <div className="card">
-            <h3 className="text-sm font-semibold text-gray-900 mb-1">Conservé (client détaché)</h3>
+          <BentoCard>
+            <h3 className="text-[16px] font-extrabold text-[#0B0B0F] mb-1">Conservé (client détaché)</h3>
             <p className="text-xs text-gray-400 mb-3">Ces lignes restent en base mais ne seront plus liées à aucun contact.</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
               {Object.entries(summary.setNull).map(([key, count]) => (
-                <div key={key} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+                <div key={key} className="flex items-center justify-between bg-[#F0F1F3] rounded-lg px-3 py-2">
                   <span className="text-gray-600 truncate pr-2">{SET_NULL_LABELS[key] ?? key}</span>
                   <span className="font-semibold text-gray-900 flex-shrink-0">{count}</span>
                 </div>
               ))}
             </div>
-          </div>
+          </BentoCard>
         </>
       )}
 
-      <div className="card">
+      <BentoCard>
         <label className="label">
           Pour confirmer, tape le nom exact du contact : <span className="font-semibold text-gray-900">{clientName}</span>
         </label>
@@ -166,7 +167,7 @@ export default function DeletionTab({ clientId, clientName, clientStatus }: Prop
           {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
           Supprimer définitivement
         </button>
-      </div>
+      </BentoCard>
     </div>
   )
 }
