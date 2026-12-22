@@ -11,6 +11,9 @@ import {
   engagementRate, sumAcrossPlatforms, type InsightPlatform, type InsightMetrics,
 } from '@/lib/insights'
 import { cn } from '@/lib/utils'
+import BentoCard from '@/components/ui/BentoCard'
+import PillTabs from '@/components/ui/PillTabs'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 // ─── Dates — mois toujours au 1er, jamais d'horloge dans les calculs purs
 //     (cf. src/lib/insights.ts) ; ici seulement pour l'UI (sélecteur de mois,
@@ -90,30 +93,29 @@ export default function InsightTab({ clientId, clientName, initialInsights }: Pr
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2">
-          <BarChart3 className="w-4 h-4 text-auchu-500" />
-          <h2 className="font-semibold text-gray-900">Insight</h2>
+          <BarChart3 className="w-4 h-4 text-[#0B0B0F]" aria-hidden="true" />
+          <h2 className="text-[20px] font-extrabold text-[#0B0B0F]">Insight</h2>
         </div>
-        <div className="flex items-center gap-0.5 border border-gray-200 bg-white rounded-full px-1 py-1">
-          <button onClick={() => setMonthDate(d => shiftMonth(d, -1))} aria-label="Mois précédent" className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+        <div className="flex items-center gap-0.5 bg-white rounded-full px-1 py-1">
+          <button onClick={() => setMonthDate(d => shiftMonth(d, -1))} aria-label="Mois précédent" className="p-1.5 rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-gray-100 transition-colors">
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="text-sm text-gray-700 font-medium w-32 text-center">{monthLabel(monthDate)}</span>
-          <button onClick={() => setMonthDate(d => shiftMonth(d, 1))} aria-label="Mois suivant" className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
+          <span className="text-sm text-[#0B0B0F] font-bold w-32 text-center">{monthLabel(monthDate)}</span>
+          <button onClick={() => setMonthDate(d => shiftMonth(d, 1))} aria-label="Mois suivant" className="p-1.5 rounded-full text-gray-400 hover:text-[#0B0B0F] hover:bg-gray-100 transition-colors">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap">
-        {INSIGHT_PLATFORMS.map(p => (
-          <button key={p} type="button" onClick={() => setPlatform(p)} className={cn('tab-pill', platform === p && 'active-blue')}>
-            {INSIGHT_PLATFORM_LABELS[p]}
-          </button>
-        ))}
-        <button type="button" onClick={() => setPlatform('all')} className={cn('tab-pill', platform === 'all' && 'active-blue')}>
-          Toutes les plateformes
-        </button>
-      </div>
+      <PillTabs
+        aria-label="Plateforme"
+        active={platform}
+        onChange={key => setPlatform(key as InsightPlatform | 'all')}
+        items={[
+          ...INSIGHT_PLATFORMS.map(p => ({ key: p, label: INSIGHT_PLATFORM_LABELS[p] })),
+          { key: 'all', label: 'Toutes les plateformes' },
+        ]}
+      />
 
       {platform === 'all' ? (
         <AllPlatformsView insights={insights} monthDate={monthDate} />
@@ -170,11 +172,11 @@ function AllPlatformsView({ insights, monthDate }: { insights: ClientInsight[]; 
 
   if (current.views == null && current.interactions == null) {
     return (
-      <div className="card text-center py-12">
+      <BentoCard className="text-center py-12">
         <BarChart3 className="w-8 h-8 text-gray-300 mx-auto mb-3" />
         <p className="text-sm text-gray-500">Aucune statistique saisie pour {monthLabel(monthDate).toLowerCase()}.</p>
         <p className="text-xs text-gray-400 mt-1">Choisissez une plateforme ci-dessus pour commencer la saisie.</p>
-      </div>
+      </BentoCard>
     )
   }
 
@@ -201,13 +203,13 @@ function KpiCard({
   const pct = percentVariation(value, previous)
   const fmt = formatter ?? ((n: number) => Math.round(n).toLocaleString('fr-CA'))
   return (
-    <div className={cn('card-sm', large && 'p-5')}>
+    <BentoCard className={cn('p-4', large && 'p-5')}>
       <p className="text-xs text-gray-400 mb-1">{label}</p>
-      <p className={cn('font-semibold text-gray-900', large ? 'text-2xl' : 'text-lg')}>
+      <p className={cn('font-extrabold text-[#0B0B0F]', large ? 'text-2xl' : 'text-lg')}>
         {value != null ? `${fmt(value)}${suffix ?? ''}` : '—'}
       </p>
       <VariationBadge pct={pct} />
-    </div>
+    </BentoCard>
   )
 }
 
@@ -246,7 +248,7 @@ function MiniLineChart({ label, color, points }: { label: string; color: string;
   const path = linePoints.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ')
 
   return (
-    <div className="card-sm">
+    <BentoCard className="p-4">
       <p className="text-xs text-gray-400 mb-2">{label}</p>
       {hasData ? (
         <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-16" preserveAspectRatio="none">
@@ -260,7 +262,7 @@ function MiniLineChart({ label, color, points }: { label: string; color: string;
         <span>{monthShortLabel(points[0].month)}</span>
         <span>{monthShortLabel(points[points.length - 1].month)}</span>
       </div>
-    </div>
+    </BentoCard>
   )
 }
 
@@ -350,9 +352,9 @@ function QuickEntryForm({
   }
 
   return (
-    <div className="card">
+    <BentoCard>
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-        <h3 className="text-sm font-semibold text-gray-900">Saisie rapide — {INSIGHT_PLATFORM_LABELS[platform]}</h3>
+        <h3 className="text-[16px] font-extrabold text-[#0B0B0F]">Saisie rapide — {INSIGHT_PLATFORM_LABELS[platform]}</h3>
         <button
           type="button"
           onClick={copyFromPrevious}
@@ -385,7 +387,7 @@ function QuickEntryForm({
         ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 pt-4 border-t border-gray-100">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2 pt-4 border-t border-[#ECEEF1]">
         <div>
           <label className="label text-xs">Meilleure publication — titre</label>
           <input
@@ -418,7 +420,7 @@ function QuickEntryForm({
           placeholder="Optionnel"
         />
       </div>
-    </div>
+    </BentoCard>
   )
 }
 
@@ -468,8 +470,8 @@ function ReportSection({
   }
 
   return (
-    <div className="card">
-      <h3 className="text-sm font-semibold text-gray-900 mb-3">Rapport PDF Insight — {monthLabel(monthDate)}</h3>
+    <BentoCard>
+      <h3 className="text-[16px] font-extrabold text-[#0B0B0F] mb-3">Rapport PDF Insight — {monthLabel(monthDate)}</h3>
       <label className="label text-xs">Commentaire du rapport (visible dans le PDF, modifiable avant génération)</label>
       <textarea
         value={comment}
@@ -482,15 +484,15 @@ function ReportSection({
         <p className="text-xs text-amber-600 mt-2">Aucune statistique saisie pour ce mois — le rapport n'aurait aucune page de plateforme.</p>
       )}
       {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
-      <button
+      <PrimaryButton
         type="button"
         onClick={generate}
         disabled={generating || !hasAnyDataThisMonth}
-        className="btn-primary mt-3 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="mt-3"
       >
         {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />}
         Générer le rapport PDF Insight
-      </button>
-    </div>
+      </PrimaryButton>
+    </BentoCard>
   )
 }
