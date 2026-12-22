@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Loader2, Clock, FileCheck } from 'lucide-react'
 import { formatCurrency, formatDuration, secondsToHours } from '@/lib/utils'
+import PageHeader from '@/components/ui/PageHeader'
+import BentoCard from '@/components/ui/BentoCard'
+import { PrimaryButton } from '@/components/ui/Button'
 
 interface Config {
   billing_mode: 'hourly' | 'fixed'
@@ -137,22 +140,20 @@ export default function NouvelleFactureMembre({ config, hourlyEntries, fixedDeli
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <Link href="/dashboard/mes-factures" className="text-gray-400 hover:text-gray-600 transition-colors">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="page-title">Générer une facture</h1>
-          <p className="page-subtitle">
-            {config.billing_mode === 'hourly'
-              ? `Taux horaire : ${formatCurrency(rate, config.currency)}/h`
-              : `Montant fixe : ${formatCurrency(rate, config.currency)}/livrable`}
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title={<>Générer une <b>facture</b></>}
+        subtitle={config.billing_mode === 'hourly'
+          ? `Taux horaire : ${formatCurrency(rate, config.currency)}/h`
+          : `Montant fixe : ${formatCurrency(rate, config.currency)}/livrable`}
+        actions={
+          <Link href="/dashboard/mes-factures" className="text-gray-400 hover:text-[#0B0B0F] transition-colors">
+            <ArrowLeft className="w-5 h-5" />
+          </Link>
+        }
+      />
 
-      <section className="card space-y-4">
-        <h2 className="text-sm font-semibold text-gray-900">Période</h2>
+      <BentoCard className="space-y-4">
+        <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">Période</h2>
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-gray-700 mb-1.5">Du</label>
@@ -163,12 +164,12 @@ export default function NouvelleFactureMembre({ config, hourlyEntries, fixedDeli
             <input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)} className="input" />
           </div>
         </div>
-      </section>
+      </BentoCard>
 
-      <section className="card p-0 overflow-hidden">
-        <div className="flex items-center gap-2 px-5 pt-4 pb-3 border-b border-gray-100">
+      <BentoCard className="p-0 overflow-hidden">
+        <div className="flex items-center gap-2 px-5 pt-4 pb-3 border-b border-[#ECEEF1]">
           {config.billing_mode === 'hourly' ? <Clock className="w-4 h-4 text-gray-400" /> : <FileCheck className="w-4 h-4 text-gray-400" />}
-          <h2 className="text-sm font-semibold text-gray-900">
+          <h2 className="text-[16px] font-extrabold text-[#0B0B0F]">
             {config.billing_mode === 'hourly' ? 'Tâches avec temps enregistré' : 'Livrables approuvés'}
           </h2>
         </div>
@@ -176,7 +177,7 @@ export default function NouvelleFactureMembre({ config, hourlyEntries, fixedDeli
         {items.length === 0 ? (
           <p className="text-sm text-gray-400 text-center py-10">Rien à facturer pour cette période</p>
         ) : (
-          <div className="divide-y divide-gray-100">
+          <div className="divide-y divide-[#ECEEF1]">
             {items.map(item => (
               <div key={item.task_id} className="flex items-center justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
@@ -193,24 +194,20 @@ export default function NouvelleFactureMembre({ config, hourlyEntries, fixedDeli
           </div>
         )}
 
-        <div className="flex items-center justify-between px-5 py-4 bg-gray-50 border-t border-gray-100">
-          <p className="text-sm font-semibold text-gray-900">Total</p>
-          <p className="text-lg font-semibold text-auchu-600 tabular-nums">{formatCurrency(total, config.currency)}</p>
+        <div className="flex items-center justify-between px-5 py-4 bg-[#F0F1F3] border-t border-[#ECEEF1]">
+          <p className="text-sm font-bold text-[#0B0B0F]">Total</p>
+          <p className="text-lg font-extrabold text-[#0B0B0F] tabular-nums">{formatCurrency(total, config.currency)}</p>
         </div>
-      </section>
+      </BentoCard>
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-600 text-sm rounded-lg px-3 py-2">{error}</div>
       )}
 
-      <button
-        onClick={handleSubmit}
-        disabled={saving || items.length === 0}
-        className="btn-primary w-full justify-center disabled:opacity-50"
-      >
+      <PrimaryButton onClick={handleSubmit} disabled={saving || items.length === 0} className="w-full justify-center">
         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
         Créer la facture (brouillon)
-      </button>
+      </PrimaryButton>
     </div>
   )
 }

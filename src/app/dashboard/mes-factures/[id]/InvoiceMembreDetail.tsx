@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { ArrowLeft, Printer, Send, CheckCircle, CreditCard, Loader2 } from 'lucide-react'
 import type { MemberInvoice, MemberInvoiceItem } from '@/types'
 import { cn, formatCurrency, formatDate, MEMBER_INVOICE_STATUS_LABELS, MEMBER_INVOICE_STATUS_COLORS } from '@/lib/utils'
+import BentoCard from '@/components/ui/BentoCard'
+import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 
 interface OrgInfo {
   name: string
@@ -148,12 +150,12 @@ export default function InvoiceMembreDetail({ invoice: initial, org, member, vie
     <div className="max-w-3xl mx-auto space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
-          <Link href={backHref} className="text-gray-400 hover:text-gray-600 transition-colors">
+          <Link href={backHref} className="text-gray-400 hover:text-[#0B0B0F] transition-colors">
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold text-gray-900">
+              <h1 className="text-[24px] font-extrabold text-[#0B0B0F] tracking-tight">
                 {formatDate(invoice.period_start)} – {formatDate(invoice.period_end)}
               </h1>
               <span className={cn('badge', MEMBER_INVOICE_STATUS_COLORS[invoice.status])}>
@@ -168,33 +170,33 @@ export default function InvoiceMembreDetail({ invoice: initial, org, member, vie
 
         <div className="flex items-center gap-2">
           {updating && <Loader2 className="w-4 h-4 animate-spin text-gray-400" />}
-          <button onClick={printInvoice} className="btn-secondary gap-2">
+          <SecondaryButton onClick={printInvoice}>
             <Printer className="w-4 h-4" />
             PDF / Imprimer
-          </button>
+          </SecondaryButton>
           {viewerIsSelf && invoice.status === 'brouillon' && (
-            <button onClick={() => updateStatus('envoyee')} disabled={updating} className="btn-primary gap-2 disabled:opacity-50">
+            <PrimaryButton onClick={() => updateStatus('envoyee')} disabled={updating}>
               <Send className="w-4 h-4" />
               Envoyer
-            </button>
+            </PrimaryButton>
           )}
           {viewerCanApprove && invoice.status === 'envoyee' && (
-            <button onClick={() => updateStatus('approuvee')} disabled={updating} className="btn-primary gap-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-50">
+            <PrimaryButton onClick={() => updateStatus('approuvee')} disabled={updating} className="bg-amber-600 hover:bg-amber-700">
               <CheckCircle className="w-4 h-4" />
               Approuver
-            </button>
+            </PrimaryButton>
           )}
           {viewerCanApprove && invoice.status === 'approuvee' && (
-            <button onClick={() => updateStatus('payee')} disabled={updating} className="btn-primary gap-2 bg-green-600 hover:bg-green-700 disabled:opacity-50">
+            <PrimaryButton onClick={() => updateStatus('payee')} disabled={updating} className="bg-green-600 hover:bg-green-700">
               <CreditCard className="w-4 h-4" />
               Marquer payée
-            </button>
+            </PrimaryButton>
           )}
         </div>
       </div>
 
-      <div className="card space-y-6">
-        <div className="grid grid-cols-2 gap-8 pb-6 border-b border-gray-100">
+      <BentoCard className="space-y-6">
+        <div className="grid grid-cols-2 gap-8 pb-6 border-b border-[#ECEEF1]">
           <div>
             <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-2">Mode de facturation</p>
             <p className="font-semibold text-gray-900">{invoice.billing_mode === 'hourly' ? 'Taux horaire' : 'Montant fixe'}</p>
@@ -234,19 +236,19 @@ export default function InvoiceMembreDetail({ invoice: initial, org, member, vie
         </div>
 
         <div className="flex justify-end">
-          <div className="w-64 flex justify-between text-base font-semibold text-gray-900 border-t border-gray-200 pt-3">
+          <div className="w-64 flex justify-between text-base font-bold text-[#0B0B0F] border-t border-[#ECEEF1] pt-3">
             <span>Total</span>
-            <span className="tabular-nums text-auchu-600">{formatCurrency(invoice.total, invoice.currency)}</span>
+            <span className="tabular-nums">{formatCurrency(invoice.total, invoice.currency)}</span>
           </div>
         </div>
 
         {invoice.status === 'payee' && invoice.paid_at && (
-          <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 rounded-lg px-3 py-2 border border-green-200">
+          <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 rounded-xl px-3 py-2">
             <CheckCircle className="w-4 h-4 flex-shrink-0" />
             Payée le {formatDate(invoice.paid_at)}
           </div>
         )}
-      </div>
+      </BentoCard>
     </div>
   )
 }
