@@ -203,7 +203,7 @@ export function WeekTasksCard({ tasks }: { tasks: BentoWeekTask[] }) {
             </>
           )
           return t.href ? (
-            <Link key={t.id} href={t.href} className="flex items-center gap-3.5 py-3 border-t border-[#ECEEF1] first:border-t-0 hover:bg-gray-50/60 -mx-2 px-2 rounded-xl transition-colors">
+            <Link key={t.id} href={t.href} prefetch={false} className="flex items-center gap-3.5 py-3 border-t border-[#ECEEF1] first:border-t-0 hover:bg-gray-50/60 -mx-2 px-2 rounded-xl transition-colors">
               {content}
             </Link>
           ) : (

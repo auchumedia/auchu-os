@@ -6,7 +6,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { MoreHorizontal, LogOut, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { buildNavSections } from '@/lib/nav'
+import { buildNavSections, WORKSPACE_DEPENDENT_HREFS } from '@/lib/nav'
 import type { OrgRole } from '@/types'
 
 interface Props {
@@ -42,6 +42,7 @@ export default function BottomNav({ role = 'owner', isAgencyWorkspace = true }: 
           <Link
             key={href}
             href={href}
+            prefetch={WORKSPACE_DEPENDENT_HREFS.has(href) ? false : undefined}
             className={cn(
               'flex-1 flex flex-col items-center justify-center gap-0.5 py-2 min-h-[52px] rounded-2xl text-[10px] font-medium transition-colors',
               isActive(href) ? 'bg-auchu-500 text-white' : 'text-gray-400'
@@ -86,6 +87,7 @@ export default function BottomNav({ role = 'owner', isAgencyWorkspace = true }: 
                 <Link
                   key={href}
                   href={href}
+                  prefetch={WORKSPACE_DEPENDENT_HREFS.has(href) ? false : undefined}
                   onClick={() => setOpen(false)}
                   className={cn(
                     'flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-colors',

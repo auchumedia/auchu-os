@@ -36,7 +36,7 @@ export default function ActiveTimerBanner() {
           {onTachesPage ? (
             <span>{activeEntry.task_title || 'Tâche'}</span>
           ) : (
-            <Link href="/dashboard/taches" className="underline underline-offset-2 hover:no-underline">
+            <Link href="/dashboard/taches" prefetch={false} className="underline underline-offset-2 hover:no-underline">
               {activeEntry.task_title || 'Tâche'}
             </Link>
           )}

@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { cn } from '@/lib/utils'
 import { LogOut } from 'lucide-react'
-import { buildNavSections } from '@/lib/nav'
+import { buildNavSections, WORKSPACE_DEPENDENT_HREFS } from '@/lib/nav'
 import { roleLabel } from '@/lib/roles'
 import type { OrgRole } from '@/types'
 
@@ -65,6 +65,7 @@ export default function Sidebar({
             <Link
               key={item.href}
               href={item.href}
+              prefetch={WORKSPACE_DEPENDENT_HREFS.has(item.href) ? false : undefined}
               aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
               className={cn(
