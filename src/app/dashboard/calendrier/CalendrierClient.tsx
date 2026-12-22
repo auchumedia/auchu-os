@@ -111,7 +111,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
     const params = new URLSearchParams({ start, end })
     if (teamView) params.set('team', '1')
     if (selectedMember) params.set('member', selectedMember)
-    const res  = await fetch(`/api/calendrier?${params}`)
+    const res  = await fetch(`/api/calendrier?${params}`, { cache: 'no-store' })
     const json = await res.json()
     setEvents(json.events ?? [])
     setLoading(false)

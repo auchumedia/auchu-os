@@ -82,7 +82,12 @@ export default async function TachesPage() {
 
   return (
     <div className="space-y-6">
+      {/* key={workspace.id} : TachesBoard copie initialTasks dans un
+          useState au montage — sans ce remontage forcé, changer d'espace
+          (WorkspaceSwitcher → router.refresh()) rafraîchit bien les props
+          mais laisse la liste de tâches affichée figée sur l'ancien espace. */}
       <TachesBoard
+        key={workspaceCtx.current.id}
         view={view}
         currentUserId={ctx.userId}
         canCreate={canCreateTasks(ctx.role)}

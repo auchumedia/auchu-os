@@ -137,10 +137,10 @@ export default function FinanceSection({
     setFinanceError(null)
     const prevMonthParam = toMonthParam(new Date(monthDate.getFullYear(), monthDate.getMonth() - 1, 1))
     return Promise.all([
-      fetch(`/api/finance/revenus?month=${monthParam}`).then(r => r.json()),
-      fetch(`/api/finance/depenses?month=${monthParam}`).then(r => r.json()),
-      fetch(`/api/finance/revenus?month=${prevMonthParam}`).then(r => r.json()),
-      fetch(`/api/finance/depenses?month=${prevMonthParam}`).then(r => r.json()),
+      fetch(`/api/finance/revenus?month=${monthParam}`, { cache: 'no-store' }).then(r => r.json()),
+      fetch(`/api/finance/depenses?month=${monthParam}`, { cache: 'no-store' }).then(r => r.json()),
+      fetch(`/api/finance/revenus?month=${prevMonthParam}`, { cache: 'no-store' }).then(r => r.json()),
+      fetch(`/api/finance/depenses?month=${prevMonthParam}`, { cache: 'no-store' }).then(r => r.json()),
     ]).then(([rev, exp, prevRev, prevExp]) => {
       if (rev.error || exp.error) { setFinanceError(rev.error || exp.error); return }
       setRevenues(rev.data ?? [])

@@ -73,7 +73,15 @@ export default async function BentoGoal({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* key={workspace.id} : ces composants client copient leurs props
+            dans un useState au montage (titre/montant/période de l'objectif,
+            contenu des notes) — sans key, React se contente de mettre à jour
+            les props sur l'instance déjà montée et l'état interne reste
+            celui de l'espace précédent après un changement d'espace
+            (router.refresh() dans WorkspaceSwitcher ne force pas leur
+            remontage à lui seul). */}
         <GoalCard
+          key={workspace.id}
           workspaceId={workspace.id}
           goal={goal}
           currentAmount={currentPeriodAmount}
@@ -82,6 +90,7 @@ export default async function BentoGoal({
         <RevenueChartCard data={sixMonthRevenue} />
 
         <WorkspaceFinanceCard
+          key={workspace.id}
           revenue={thisMonth.revenue}
           expenses={thisMonth.expenses}
           profit={thisMonth.profit}
@@ -91,7 +100,7 @@ export default async function BentoGoal({
 
         <WeekTasksCard tasks={weekTasks} />
 
-        <NotesCard initialContent={noteRes.data?.content ?? ''} />
+        <NotesCard key={workspace.id} initialContent={noteRes.data?.content ?? ''} />
       </div>
     </div>
   )
