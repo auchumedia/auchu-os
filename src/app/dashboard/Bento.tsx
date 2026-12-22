@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { cn, formatCurrency, avatarSolidColorFromName, getInitials } from '@/lib/utils'
 import { roleLabel } from '@/lib/roles'
@@ -202,11 +203,9 @@ export function WeekTasksCard({ tasks }: { tasks: BentoWeekTask[] }) {
             </>
           )
           return t.href ? (
-            // Rechargement complet (t.href === '/dashboard/taches', dépend
-            // de l'espace actif) — cf. src/lib/nav.ts WORKSPACE_DEPENDENT_HREFS.
-            <a key={t.id} href={t.href} className="flex items-center gap-3.5 py-3 border-t border-[#ECEEF1] first:border-t-0 hover:bg-gray-50/60 -mx-2 px-2 rounded-xl transition-colors">
+            <Link key={t.id} href={t.href} className="flex items-center gap-3.5 py-3 border-t border-[#ECEEF1] first:border-t-0 hover:bg-gray-50/60 -mx-2 px-2 rounded-xl transition-colors">
               {content}
-            </a>
+            </Link>
           ) : (
             <div key={t.id} className="flex items-center gap-3.5 py-3 border-t border-[#ECEEF1] first:border-t-0">
               {content}

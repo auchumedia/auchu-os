@@ -2,8 +2,8 @@ import { createClient }   from '@/lib/supabase/server'
 import { getOrgContext }  from '@/lib/org'
 import { redirect }       from 'next/navigation'
 import { canCreateTasks } from '@/lib/roles'
-import { workspaceOrFilter } from '@/lib/workspaces'
-import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
+import { workspaceOrFilter, isRealWorkspace } from '@/lib/workspaces'
+import { resolveWorkspaceZones } from '@/lib/workspacesServer'
 import TachesBoard         from './TachesBoard'
 
 export const dynamic = 'force-dynamic'
@@ -17,7 +17,7 @@ export default async function TachesPage() {
 
   const supabase = await createClient()
   const ownerId  = ctx.dataOwnerId
-  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
+  const zones = await resolveWorkspaceZones(ctx.userId)
 
   // ── Membres assignables + clients liables, selon le rôle ──────────────────
   let members: { id: string; name: string }[] = []
@@ -62,7 +62,7 @@ export default async function TachesPage() {
     // tâches qui lui sont assignées).
     tasksQuery = tasksQuery.or(`assigned_to.neq.${ctx.userId},assigned_to.is.null`)
   }
-  if (workspaceCtx.ready) tasksQuery = tasksQuery.or(workspaceOrFilter(workspaceCtx.current))
+  if (isRealWorkspace(zones.agency)) tasksQuery = tasksQuery.or(workspaceOrFilter(zones.agency))
   const { data: tasks } = await tasksQuery.order('deadline', { ascending: true, nullsFirst: false })
 
   const view = ctx.isOwner || ctx.isDirector ? 'org' : 'perso'
@@ -94,7 +94,7 @@ export default async function TachesPage() {
           (WorkspaceSwitcher → router.refresh()) rafraîchit bien les props
           mais laisse la liste de tâches affichée figée sur l'ancien espace. */}
       <TachesBoard
-        key={workspaceCtx.current.id}
+        key={zones.agency.id}
         view={view}
         currentUserId={ctx.userId}
         canCreate={canCreateTasks(ctx.role)}
