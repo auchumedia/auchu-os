@@ -2,8 +2,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
 import { canViewFinance } from '@/lib/roles'
 import { EXPENSE_CATEGORIES } from '@/lib/finance'
-import { workspaceOrFilter, resolveWorkspaceWrite } from '@/lib/workspaces'
-import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
+import { workspaceOrFilter, workspaceWriteField, isRealWorkspace } from '@/lib/workspaces'
+import { resolveTargetWorkspace } from '@/lib/workspacesServer'
 import { NextResponse } from 'next/server'
 
 // Section Finances — owner uniquement (cf. src/lib/roles.ts canViewFinance
@@ -23,13 +23,16 @@ export async function GET(req: Request) {
   if (!month || !/^\d{4}-\d{2}$/.test(month)) {
     return NextResponse.json({ error: 'Paramètre month invalide (attendu YYYY-MM)' }, { status: 400 })
   }
+  const requestedWorkspaceId = searchParams.get('workspace_id')
+
+  const { workspace, error: workspaceError, status } = await resolveTargetWorkspace(ctx.userId, requestedWorkspaceId)
+  if (workspaceError) return NextResponse.json({ error: workspaceError }, { status: status ?? 403 })
 
   const [y, m] = month.split('-').map(Number)
   const startISO = new Date(y, m - 1, 1).toISOString().split('T')[0]
   const endISO   = new Date(y, m, 1).toISOString().split('T')[0]
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   let query = supabase
     .from('finance_expenses')
@@ -38,7 +41,7 @@ export async function GET(req: Request) {
     .gte('entry_date', startISO)
     .lt('entry_date', endISO)
     .order('entry_date', { ascending: false })
-  if (workspaceCtx.ready) query = query.or(workspaceOrFilter(workspaceCtx.current))
+  if (isRealWorkspace(workspace!)) query = query.or(workspaceOrFilter(workspace!))
 
   const { data, error } = await query
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -63,14 +66,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Catégorie invalide' }, { status: 400 })
   }
 
-  const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
+  const { workspace, error: workspaceError, status } = await resolveTargetWorkspace(ctx.userId, requestedWorkspaceId)
+  if (workspaceError) return NextResponse.json({ error: workspaceError }, { status: status ?? 403 })
 
-  // Choix explicite d'espace (ex. section Betrics affichée sur le tableau
-  // de bord "Moi") — owner uniquement, validé contre tous ses espaces y
-  // compris masqués ; sinon replie sur l'espace actif (cookie), inchangé.
-  const { field: workspaceField, error: workspaceError } = resolveWorkspaceWrite(workspaceCtx, ctx.isOwner, requestedWorkspaceId)
-  if (workspaceError) return NextResponse.json({ error: workspaceError }, { status: 400 })
+  const supabase = await createClient()
 
   const { data, error } = await supabase
     .from('finance_expenses')
@@ -81,7 +80,7 @@ export async function POST(req: Request) {
       entry_date,
       description,
       source: 'manual',
-      ...workspaceField,
+      ...workspaceWriteField(workspace!),
     })
     .select()
     .single()

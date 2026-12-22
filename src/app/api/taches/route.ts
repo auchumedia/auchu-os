@@ -1,25 +1,35 @@
 import { createClient }   from '@/lib/supabase/server'
 import { getOrgContext }  from '@/lib/org'
 import { canCreateTasks } from '@/lib/roles'
-import { workspaceOrFilter, resolveWorkspaceWrite } from '@/lib/workspaces'
-import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
+import { workspaceOrFilter, workspaceWriteField, isRealWorkspace } from '@/lib/workspaces'
+import { resolveTargetWorkspace } from '@/lib/workspacesServer'
 import { NextResponse }   from 'next/server'
 
 const TASK_SELECT = '*, client:clients(id, name, company)'
 
-export async function GET() {
+export async function GET(req: Request) {
   const ctx = await getOrgContext()
   if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const { searchParams } = new URL(req.url)
+  const requestedWorkspaceId = searchParams.get('workspace_id')
+
+  // Espace explicite (zone courante, cf. src/lib/workspacesServer.ts) —
+  // validé contre les espaces appartenant à CET utilisateur authentifié ;
+  // sans id fourni, replie sur l'espace agence. Un id qui n'appartient pas
+  // à ctx.userId (jamais le cas pour un non-owner, qui n'en possède aucun)
+  // → 403, jamais d'accès à un autre espace via ce paramètre.
+  const { workspace, error: workspaceError, status } = await resolveTargetWorkspace(ctx.userId, requestedWorkspaceId)
+  if (workspaceError) return NextResponse.json({ error: workspaceError }, { status: status ?? 403 })
+
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   let query = supabase
     .from('tasks')
     .select(TASK_SELECT)
     .eq('user_id', ctx.dataOwnerId)
     .order('created_at', { ascending: false })
-  if (workspaceCtx.ready) query = query.or(workspaceOrFilter(workspaceCtx.current))
+  if (isRealWorkspace(workspace!)) query = query.or(workspaceOrFilter(workspace!))
 
   const { data, error } = await query
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -43,17 +53,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Le titre est requis' }, { status: 400 })
   }
 
-  const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
+  // Espace explicite (ex. page /moi/mes-taches, owner uniquement — seul le
+  // owner a plusieurs espaces) — validé contre les espaces appartenant à
+  // ctx.userId ; sans id fourni, replie sur l'espace agence.
+  const { workspace, error: workspaceError, status } = await resolveTargetWorkspace(ctx.userId, requestedWorkspaceId)
+  if (workspaceError) return NextResponse.json({ error: workspaceError }, { status: status ?? 403 })
 
-  // Choix explicite d'espace (page /dashboard/mes-taches, owner uniquement —
-  // seul le owner a plusieurs espaces, cf. src/lib/workspaces.ts ; validé
-  // contre TOUS ses espaces y compris masqués) — sinon replie sur l'espace
-  // actif (cookie), comportement inchangé.
-  const { field: workspaceField, error: workspaceError } = resolveWorkspaceWrite(workspaceCtx, ctx.isOwner, requestedWorkspaceId)
-  if (workspaceError) {
-    return NextResponse.json({ error: workspaceError }, { status: 400 })
-  }
+  const supabase = await createClient()
 
   // ── Validation de la cible d'assignation selon le rôle ────────────────────
   // owner/director : n'importe quel membre actif de l'org (ou eux-mêmes).
@@ -85,7 +91,7 @@ export async function POST(req: Request) {
       client_id:    client_id || null,
       priority:     priority || 'normale',
       deadline:     deadline || null,
-      ...workspaceField,
+      ...workspaceWriteField(workspace!),
     })
     .select(TASK_SELECT)
     .single()

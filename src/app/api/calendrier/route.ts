@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { getOrgContext } from '@/lib/org'
-import { isAgencyWorkspace, workspaceOrFilterWithHiddenSibling, resolveWorkspaceWrite } from '@/lib/workspaces'
-import { getWorkspaceContextFromCookies } from '@/lib/workspacesServer'
+import { isAgencyWorkspace, workspaceOrFilterMulti, workspaceWriteField } from '@/lib/workspaces'
+import { resolveTargetWorkspace, resolveTargetWorkspaces } from '@/lib/workspacesServer'
 import { NextResponse } from 'next/server'
 
 export const dynamic = 'force-dynamic'
@@ -15,10 +15,17 @@ export async function GET(req: Request) {
   const end    = searchParams.get('end')   ?? ''
   const team   = searchParams.get('team') === '1'
   const member = searchParams.get('member')
+  const workspaceIdsParam = searchParams.get('workspace_ids')
+  const requestedIds = workspaceIdsParam ? workspaceIdsParam.split(',').filter(Boolean) : null
+
+  // Espace(s) explicites de la zone courante (/dashboard = [AuchuMedia],
+  // /moi = [Moi, Betrics] si absorbé) — validés contre les espaces
+  // appartenant à CET utilisateur authentifié ; sans id fourni, replie sur
+  // [espace agence]. Tout id qui n'appartient pas à ctx.userId → 403.
+  const { workspaces, error: workspaceError, status } = await resolveTargetWorkspaces(ctx.userId, requestedIds)
+  if (workspaceError) return NextResponse.json({ error: workspaceError }, { status: status ?? 403 })
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
-
   const orgWide = team && (ctx.isOwner || ctx.isDirector)
 
   // ── calendar_events ───────────────────────────────────────────────────────
@@ -37,16 +44,14 @@ export async function GET(req: Request) {
     // (créés avec user_id = ctx.userId), pas au owner du workspace.
     eventsQuery = eventsQuery.eq('user_id', ctx.userId)
   }
-  // Élargit à Betrics quand l'espace actif est "Moi" (qui l'a absorbé) —
-  // identique à avant pour tout autre espace, cf. src/lib/workspaces.ts.
-  if (workspaceCtx.ready) eventsQuery = eventsQuery.or(workspaceOrFilterWithHiddenSibling(workspaceCtx))
+  eventsQuery = eventsQuery.or(workspaceOrFilterMulti(workspaces!))
 
   const { data: rawEvents } = await eventsQuery
 
   // ── content_pieces avec scheduled_at ────────────────────────────────────────
   // content_pieces reste agency-only (pas de workspace_id, migration 060) —
   // ne jamais le mélanger au calendrier d'un espace Betrics/Moi.
-  const isAgencyContext = !workspaceCtx.ready || isAgencyWorkspace(workspaceCtx.current)
+  const isAgencyContext = workspaces!.every(isAgencyWorkspace)
   let contents: { id: string; title: string; scheduled_at: string; client: { name: string } | { name: string }[] | null }[] = []
 
   if (isAgencyContext) {
@@ -118,15 +123,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Champs requis manquants' }, { status: 400 })
   }
 
-  const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
+  // Espace explicite (créer dans Betrics depuis "Moi") — validé contre les
+  // espaces appartenant à ctx.userId ; sans id fourni, replie sur l'espace
+  // agence.
+  const { workspace, error: workspaceError, status } = await resolveTargetWorkspace(ctx.userId, requestedWorkspaceId)
+  if (workspaceError) return NextResponse.json({ error: workspaceError }, { status: status ?? 403 })
 
-  // Choix explicite d'espace (créer dans Betrics depuis "Moi") — owner
-  // uniquement, validé contre tous ses espaces y compris masqués.
-  const { field: workspaceField, error: workspaceError } = resolveWorkspaceWrite(workspaceCtx, ctx.isOwner, requestedWorkspaceId)
-  if (workspaceError) {
-    return NextResponse.json({ error: workspaceError }, { status: 400 })
-  }
+  const supabase = await createClient()
 
   const { data, error } = await supabase
     .from('calendar_events')
@@ -137,7 +140,7 @@ export async function POST(req: Request) {
       title,
       date,
       notes: notes || null,
-      ...workspaceField,
+      ...workspaceWriteField(workspace!),
     })
     .select()
     .single()
