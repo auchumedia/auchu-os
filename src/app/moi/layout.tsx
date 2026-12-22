@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getOrgContext } from '@/lib/org'
-import { resolveWorkspaceZones } from '@/lib/workspacesServer'
+import { resolveWorkspaceZones, resolveHeaderWorkspaces } from '@/lib/workspacesServer'
 import { fetchInitialActiveEntry } from '@/lib/timer/fetchInitialActiveEntry'
 import DashboardShell from '@/components/layout/DashboardShell'
 
@@ -25,6 +25,7 @@ export default async function MoiLayout({ children }: { children: React.ReactNod
   if (!zones.personal) redirect('/dashboard')
 
   const initialActiveEntry = await fetchInitialActiveEntry(supabase, ctx.userId)
+  const headerWorkspaces = await resolveHeaderWorkspaces(ctx.userId)
 
   return (
     <DashboardShell
@@ -32,7 +33,7 @@ export default async function MoiLayout({ children }: { children: React.ReactNod
       userName={ctx.userName || user.email || ''}
       role={ctx.role || 'owner'}
       workspaceKind={zones.personal.kind}
-      headerWorkspaces={[zones.agency, zones.personal]}
+      headerWorkspaces={headerWorkspaces}
       showWorkspaceSwitcher
       initialActiveEntry={initialActiveEntry}
       agencyWorkspaceId={zones.agency.id}

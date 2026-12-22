@@ -67,10 +67,11 @@ export async function resolveWorkspaceZones(userId: string): Promise<WorkspaceZo
 }
 
 // Espaces à afficher dans le sélecteur du haut (Header/WorkspaceSwitcher) —
-// AuchuMedia puis Moi s'il existe. Jamais Betrics (masqué, absorbé).
+// Moi d'abord, puis AuchuMedia (ordre voulu du sélecteur) s'il existe.
+// Jamais Betrics (masqué, absorbé).
 export async function resolveHeaderWorkspaces(userId: string): Promise<Workspace[]> {
   const zones = await resolveWorkspaceZones(userId)
-  return zones.personal ? [zones.agency, zones.personal] : [zones.agency]
+  return zones.personal ? [zones.personal, zones.agency] : [zones.agency]
 }
 
 // Validation d'un workspace_id explicite reçu d'une route API — un espace

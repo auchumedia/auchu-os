@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { cn, getInitials } from '@/lib/utils'
-import type { Workspace } from '@/lib/workspaces'
+import { isAgencyWorkspace, type Workspace } from '@/lib/workspaces'
 
 const ZONE_HREF = { agency: '/dashboard', personal: '/moi' } as const
 
@@ -40,6 +40,14 @@ export default function WorkspaceSwitcher({ workspaces }: { workspaces: Workspac
             {w.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={w.logo_url} alt="" className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
+            ) : isAgencyWorkspace(w) ? (
+              // icon-192.png (wordmark carré "AUCHU MEDIA") est illisible
+              // recadré en rond à cette taille — même traitement que le
+              // monogramme de la Sidebar (cercle noir, lettre blanche) plutôt
+              // qu'une image.
+              <span className="w-6 h-6 rounded-full bg-[#0B0B0F] text-white flex items-center justify-center text-[11px] font-extrabold flex-shrink-0">
+                A
+              </span>
             ) : (
               <span className={cn(
                 'w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-extrabold flex-shrink-0',

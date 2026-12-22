@@ -478,7 +478,7 @@ export default function ClientDetail({
 
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: 'overview',  label: 'Vue d\'ensemble',                     icon: FileText  },
-    { id: 'projects',  label: `Projets (${activeContentCount})`,     icon: Calendar  },
+    { id: 'projects',  label: `Scripts (${activeContentCount})`,     icon: Calendar  },
     { id: 'tasks',     label: `Tâches (${tasks.length})`,     icon: ListTodo  },
     ...(canAccessInsight ? [{ id: 'insight' as Tab, label: 'Insight', icon: LineChart }] : []),
     { id: 'portal',    label: 'Portail',                      icon: Globe     },

@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { getOrgContext } from '@/lib/org'
-import { resolveWorkspaceZones } from '@/lib/workspacesServer'
+import { resolveWorkspaceZones, resolveHeaderWorkspaces } from '@/lib/workspacesServer'
 import { fetchInitialActiveEntry } from '@/lib/timer/fetchInitialActiveEntry'
 import DashboardShell from '@/components/layout/DashboardShell'
 
@@ -28,7 +28,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // ce compte ; rien ci-dessous ne change alors de comportement.
   const zones = await resolveWorkspaceZones(ctx.userId)
   const showWorkspaceSwitcher = ctx.isOwner && !!zones.personal
-  const headerWorkspaces = zones.personal ? [zones.agency, zones.personal] : [zones.agency]
+  const headerWorkspaces = await resolveHeaderWorkspaces(ctx.userId)
 
   // Chrono actif de l'utilisateur — chargé ici (une fois, côté serveur) pour
   // que la bannière s'affiche sans flash dès le premier rendu de n'importe
