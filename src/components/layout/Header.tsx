@@ -20,7 +20,7 @@ export default function Header({
   showSwitcher?: boolean
 }) {
   const firstName = userName.split(' ')[0].split('@')[0]
-  const greeting = greetingForHour(new Date().getHours())
+  const greeting = greetingForHour(torontoHour(new Date()))
 
   return (
     <header className="font-manrope flex flex-wrap items-center justify-between gap-4">
@@ -62,6 +62,19 @@ export default function Header({
       </div>
     </header>
   )
+}
+
+// Heure locale à Toronto — jamais new Date().getHours(), qui lit l'heure du
+// SERVEUR (UTC sur Vercel, donc un "Bonne nuit !" affiché en plein
+// après-midi). hour12: false peut renvoyer "24" pour minuit selon
+// l'implémentation ICU — %24 ramène toujours dans 0-23.
+function torontoHour(date: Date): number {
+  const hourStr = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Toronto',
+    hour: 'numeric',
+    hour12: false,
+  }).format(date)
+  return Number(hourStr) % 24
 }
 
 function greetingForHour(hour: number): string {

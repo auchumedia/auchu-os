@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const member = searchParams.get('member')
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   const orgWide = team && (ctx.isOwner || ctx.isDirector)
 
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
   }
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
   const { data, error } = await supabase
     .from('calendar_events')
     .insert({

@@ -223,7 +223,7 @@ export default async function DashboardPage() {
   // workspaceCtx.current est un repli AuchuMedia inerte et AUCUNE requête
   // ci-dessous n'ajoute de filtre workspace_id — comportement strictement
   // identique à avant ce chantier.
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   if (!isAgencyWorkspace(workspaceCtx.current)) {
     return (

@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   const endISO   = new Date(y, m, 1).toISOString().split('T')[0]
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   let query = supabase
     .from('finance_expenses')
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
   }
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
   const { data, error } = await supabase
     .from('finance_expenses')
     .insert({

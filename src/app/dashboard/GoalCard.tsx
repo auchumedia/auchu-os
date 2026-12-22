@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Pencil, Loader2, X } from 'lucide-react'
 import { cn, formatCurrency } from '@/lib/utils'
+import { isAgencyWorkspace, type Workspace } from '@/lib/workspaces'
 
 interface Goal {
   id: string
@@ -16,9 +17,9 @@ interface Goal {
 // via /api/workspaces/goal (RLS workspace_goals: owner-only, migration 060),
 // jamais de logique de calcul ici au-delà de la barre de progression.
 export default function GoalCard({
-  workspaceId, goal, currentAmount,
+  workspace, goal, currentAmount,
 }: {
-  workspaceId: string
+  workspace: Workspace
   goal: Goal | null
   currentAmount: number
 }) {
@@ -30,6 +31,15 @@ export default function GoalCard({
   const [period, setPeriod] = useState<'month' | 'year'>(goal?.period ?? 'month')
   const [error, setError] = useState<string | null>(null)
 
+  // Garde défensive explicite (bug du 2026-12-22) — jamais de carte
+  // objectif pour l'espace agence, même si un appelant se trompait de
+  // workspace. Après tous les hooks (règle des hooks React), avant tout
+  // rendu ou effet de bord.
+  if (isAgencyWorkspace(workspace)) {
+    console.error('[GoalCard] rendu refusé : workspace agency reçu par erreur', workspace.id)
+    return null
+  }
+
   const pct = goal && goal.target_amount > 0 ? Math.min(100, Math.round((currentAmount / goal.target_amount) * 100)) : 0
 
   async function save(e: React.FormEvent) {
@@ -39,7 +49,7 @@ export default function GoalCard({
     const res = await fetch('/api/workspaces/goal', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ workspace_id: workspaceId, title, target_amount: targetAmount, period }),
+      body: JSON.stringify({ workspace_id: workspace.id, title, target_amount: targetAmount, period }),
     })
     const json = await res.json().catch(() => ({}))
     setSaving(false)

@@ -12,7 +12,7 @@ export default async function CalendrierPage() {
   if (!ctx) redirect('/auth/login')
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   const { data: clients } = await supabase
     .from('clients')

@@ -1,5 +1,5 @@
 import type { createClient } from '@/lib/supabase/server'
-import type { Workspace } from '@/lib/workspaces'
+import { isAgencyWorkspace, type Workspace } from '@/lib/workspaces'
 import { RevenueChartCard, CalendarCard, WeekTasksCard, type BentoCalendarDay, type BentoWeekTask } from './Bento'
 import GoalCard from './GoalCard'
 import WorkspaceFinanceCard from './WorkspaceFinanceCard'
@@ -24,6 +24,19 @@ export default async function BentoGoal({
   workspace: Workspace
   now: Date
 }) {
+  // Garde défensive explicite (bug du 2026-12-22 : cartes Betrics/Moi
+  // visibles dans AuchuMedia après un changement d'espace) — BentoGoal ne
+  // doit JAMAIS produire quoi que ce soit pour l'espace agence, même si un
+  // appelant l'invoquait par erreur avec le mauvais workspace (régression
+  // future, mauvais param, etc.). Couplé à resolveWorkspaceContext()
+  // (src/lib/workspacesServer.ts, mémoïsée par requête) qui garantit déjà
+  // que page.tsx n'appelle BentoGoal qu'avec un espace non-agence — ceci est
+  // le second filet, pas le correctif principal.
+  if (isAgencyWorkspace(workspace)) {
+    console.error('[BentoGoal] rendu refusé : workspace agency reçu par erreur', workspace.id)
+    return null
+  }
+
   const monthStartISO = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
   const monthEndISO   = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().split('T')[0]
   const yearStartISO  = new Date(now.getFullYear(), 0, 1).toISOString().split('T')[0]
@@ -82,7 +95,7 @@ export default async function BentoGoal({
             remontage à lui seul). */}
         <GoalCard
           key={workspace.id}
-          workspaceId={workspace.id}
+          workspace={workspace}
           goal={goal}
           currentAmount={currentPeriodAmount}
         />
@@ -91,6 +104,7 @@ export default async function BentoGoal({
 
         <WorkspaceFinanceCard
           key={workspace.id}
+          workspace={workspace}
           revenue={thisMonth.revenue}
           expenses={thisMonth.expenses}
           profit={thisMonth.profit}

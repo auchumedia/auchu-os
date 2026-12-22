@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Plus, Loader2, X } from 'lucide-react'
 import { cn, formatCurrency } from '@/lib/utils'
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '@/lib/finance'
+import { isAgencyWorkspace, type Workspace } from '@/lib/workspaces'
 
 // Carte "Ce mois-ci" des espaces non-agence (Betrics/Moi) — même esprit
 // visuel que ThisMonthCard, mais SANS QuickBooks (service_role-only, lié à
@@ -14,14 +15,22 @@ import { EXPENSE_CATEGORIES, type ExpenseCategory } from '@/lib/finance'
 // /api/finance/revenus /depenses existants — workspace_id est posé côté
 // serveur à partir du cookie courant (src/lib/workspaces.ts), jamais ici.
 export default function WorkspaceFinanceCard({
-  revenue, expenses, profit,
+  workspace, revenue, expenses, profit,
 }: {
+  workspace: Workspace
   revenue: number
   expenses: number
   profit: number
 }) {
   const router = useRouter()
   const [formOpen, setFormOpen] = useState<'revenue' | 'expense' | null>(null)
+
+  // Garde défensive explicite (bug du 2026-12-22) — jamais cette carte pour
+  // l'espace agence, même si un appelant se trompait de workspace.
+  if (isAgencyWorkspace(workspace)) {
+    console.error('[WorkspaceFinanceCard] rendu refusé : workspace agency reçu par erreur', workspace.id)
+    return null
+  }
 
   const revenueShare = revenue + expenses > 0 ? Math.round((revenue / (revenue + expenses)) * 1000) : 0
 

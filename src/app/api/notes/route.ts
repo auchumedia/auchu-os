@@ -20,7 +20,7 @@ export async function PATCH(req: Request) {
   // isOwner: true ici ne fait que tenter la requête workspaces — un
   // non-owner n'en possède aucune, donc getWorkspaceContext retombe
   // naturellement sur ready: false, exactement comme avant ce chantier.
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: true, userId: user.id })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: true, userId: user.id })
 
   const { error } = await supabase
     .from('user_notes')

@@ -12,7 +12,7 @@ export async function GET() {
   if (!ctx) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   let query = supabase
     .from('tasks')
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   }
 
   const supabase = await createClient()
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   // ── Validation de la cible d'assignation selon le rôle ────────────────────
   // owner/director : n'importe quel membre actif de l'org (ou eux-mêmes).

@@ -43,7 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // migrations 059/060 ne sont pas appliquées ou pour un rôle non-owner ;
   // dans ce cas workspaceCtx.current est un repli AuchuMedia inerte et rien
   // ci-dessous ne change de comportement (cf. src/lib/workspaces.ts).
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
   const showWorkspaceSwitcher = workspaceCtx.ready && workspaceCtx.workspaces.length > 1
 
   // Chrono actif de l'utilisateur — chargé ici (une fois, côté serveur) pour

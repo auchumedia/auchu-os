@@ -17,7 +17,7 @@ export default async function TachesPage() {
 
   const supabase = await createClient()
   const ownerId  = ctx.dataOwnerId
-  const workspaceCtx = await getWorkspaceContextFromCookies(supabase, { isOwner: ctx.isOwner, userId: ctx.userId })
+  const workspaceCtx = await getWorkspaceContextFromCookies({ isOwner: ctx.isOwner, userId: ctx.userId })
 
   // ── Membres assignables + clients liables, selon le rôle ──────────────────
   let members: { id: string; name: string }[] = []
