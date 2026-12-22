@@ -7,6 +7,14 @@ import { isAgencyWorkspace, type Workspace } from '@/lib/workspaces'
 
 const ZONE_HREF = { agency: '/dashboard', personal: '/moi' } as const
 
+// Taille des pastilles (logo ou lettre) — UNE seule source pour les deux
+// espaces, pour qu'elles restent toujours identiques (demande explicite :
+// même diamètre pour AuchuMedia et Moi). PASTILLE_PX sert au calcul de la
+// hauteur minimale du sélecteur ci-dessous ; PASTILLE_CLASS doit rester la
+// classe Tailwind correspondante.
+const PASTILLE_PX = 36
+const PASTILLE_CLASS = 'w-9 h-9'
+
 // Pastilles d'espace cliquables — owner seulement (cf. Header.tsx, qui ne
 // rend ce composant que si showSwitcher === true). Juste deux zones d'URL
 // distinctes (/dashboard, /moi, cf. docs/workspaces-plan.md "Option A") :
@@ -33,35 +41,32 @@ export default function WorkspaceSwitcher({ workspaces }: { workspaces: Workspac
             href={ZONE_HREF[zone]}
             role="tab"
             aria-selected={active}
+            // min-h calculé depuis PASTILLE_PX (+ py-2, 8px haut/bas) : garde
+            // le sélecteur proportionné autour d'une pastille unique, desktop
+            // comme mobile (aucune classe spécifique à un breakpoint ici).
+            style={{ minHeight: PASTILLE_PX + 16 }}
             className={cn(
-              // min-h-[52px] : la pastille AuchuMedia (36px) est plus grande
-              // que celle de Moi (24px) — une hauteur minimale commune garde
-              // les deux pastilles alignées malgré l'écart de taille.
-              'rounded-full pl-2 pr-4 py-2 min-h-[52px] text-sm font-bold flex items-center gap-2 transition-colors',
+              'rounded-full pl-2 pr-4 py-2 text-sm font-bold flex items-center gap-2 transition-colors',
               active ? 'bg-[#0B0B0F] text-white' : 'text-gray-500 hover:bg-gray-100'
             )}
           >
             {isAgency ? (
               // Wordmark empilé "AUCHU / MEDIA" (logo_url si défini un jour,
-              // sinon icon-192.png par défaut) — agrandi à 36px pour rester
-              // lisible (illisible à la taille standard des autres
-              // pastilles) ; liseré blanc quand la pastille active est
-              // noire, pour qu'il ne s'y fonde pas.
+              // sinon icon-192.png par défaut, la lettre "A" ne sert plus que
+              // de repli théorique) — liseré blanc quand la pastille active
+              // est noire, pour qu'il ne s'y fonde pas.
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={w.logo_url || '/icon-192.png'}
                 alt=""
-                className={cn(
-                  'w-9 h-9 rounded-full object-cover flex-shrink-0',
-                  active && 'ring-2 ring-white'
-                )}
+                className={cn(PASTILLE_CLASS, 'rounded-full object-cover flex-shrink-0', active && 'ring-2 ring-white')}
               />
             ) : w.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={w.logo_url} alt="" className="w-6 h-6 rounded-full object-cover flex-shrink-0" />
+              <img src={w.logo_url} alt="" className={cn(PASTILLE_CLASS, 'rounded-full object-cover flex-shrink-0')} />
             ) : (
               <span className={cn(
-                'w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-extrabold flex-shrink-0',
+                PASTILLE_CLASS, 'rounded-full flex items-center justify-center text-[11px] font-extrabold flex-shrink-0',
                 active ? 'bg-white/20' : 'bg-gray-200 text-gray-600'
               )}>
                 {getInitials(w.name)}
