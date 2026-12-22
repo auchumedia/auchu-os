@@ -19,6 +19,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import PillTabs from '@/components/ui/PillTabs'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 import CloseButton from '@/components/ui/CloseButton'
+import ModalShell from '@/components/ui/ModalShell'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -1075,44 +1076,39 @@ function AddContentModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-xl max-h-[90vh] bg-white rounded-[32px] shadow-2xl overflow-hidden flex flex-col"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#ECEEF1] flex-shrink-0">
-          <h3 className="font-extrabold text-[#0B0B0F]">Nouveau contenu</h3>
-          <CloseButton onClick={onClose} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
-        </div>
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 overflow-y-auto">
-          <div>
-            <label className="label">Titre *</label>
-            <input type="text" required autoFocus value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="input text-sm" placeholder="Titre du contenu" />
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="label">Type</label>
-              <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))} className="select text-sm">
-                {TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="label">Mois</label>
-              <select value={form.month} onChange={e => setForm(f => ({ ...f, month: Number(e.target.value) }))} className="select text-sm">
-                {MONTHS_FR.map((m, i) => <option key={m} value={i}>{m}</option>)}
-              </select>
-            </div>
-          </div>
-          {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
-          <div className="flex gap-3 pt-2">
-            <SecondaryButton type="button" onClick={onClose} className="flex-1">Annuler</SecondaryButton>
-            <PrimaryButton type="submit" disabled={saving} className="flex-1 justify-center">
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Créer le contenu'}
-            </PrimaryButton>
-          </div>
-        </form>
+    <ModalShell onClose={onClose} panelClassName="flex flex-col md:max-w-xl">
+      <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#ECEEF1] flex-shrink-0">
+        <h3 className="font-extrabold text-[#0B0B0F]">Nouveau contenu</h3>
+        <CloseButton onClick={onClose} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
       </div>
-    </div>
+      <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
+        <div>
+          <label className="label">Titre *</label>
+          <input type="text" required autoFocus value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} className="input text-sm" placeholder="Titre du contenu" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label className="label">Type</label>
+            <select value={form.type} onChange={e => setForm(f => ({ ...f, type: e.target.value }))} className="select text-sm">
+              {TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="label">Mois</label>
+            <select value={form.month} onChange={e => setForm(f => ({ ...f, month: Number(e.target.value) }))} className="select text-sm">
+              {MONTHS_FR.map((m, i) => <option key={m} value={i}>{m}</option>)}
+            </select>
+          </div>
+        </div>
+        {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+        <div className="flex gap-3 pt-2">
+          <SecondaryButton type="button" onClick={onClose} className="flex-1">Annuler</SecondaryButton>
+          <PrimaryButton type="submit" disabled={saving} className="flex-1 justify-center">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Créer le contenu'}
+          </PrimaryButton>
+        </div>
+      </form>
+    </ModalShell>
   )
 }
 
@@ -1205,25 +1201,21 @@ function AddEventModal({
   const accentColor = isTournage ? '#3b82f6' : '#f95640'
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-[32px] shadow-2xl"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#ECEEF1]">
-          <div className="flex items-center gap-2">
-            {isTournage
-              ? <Video className="w-4 h-4 text-blue-500" />
-              : <Send className="w-4 h-4" style={{ color: '#f95640' }} />
-            }
-            <h3 className="font-extrabold text-[#0B0B0F]">
-              {isTournage ? 'Ajouter un tournage' : 'Ajouter une publication'}
-            </h3>
-          </div>
-          <CloseButton onClick={onClose} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
+    <ModalShell onClose={onClose} panelClassName="md:max-w-md">
+      <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-[#ECEEF1]">
+        <div className="flex items-center gap-2">
+          {isTournage
+            ? <Video className="w-4 h-4 text-blue-500" />
+            : <Send className="w-4 h-4" style={{ color: '#f95640' }} />
+          }
+          <h3 className="font-extrabold text-[#0B0B0F]">
+            {isTournage ? 'Ajouter un tournage' : 'Ajouter une publication'}
+          </h3>
         </div>
+        <CloseButton onClick={onClose} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
+      </div>
 
-        <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4">
           <div>
             <label className="label">Titre *</label>
             <input
@@ -1321,7 +1313,6 @@ function AddEventModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalShell>
   )
 }

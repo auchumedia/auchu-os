@@ -15,6 +15,7 @@ import BentoCard from '@/components/ui/BentoCard'
 import EmptyState from '@/components/ui/EmptyState'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 import CloseButton from '@/components/ui/CloseButton'
+import ModalShell from '@/components/ui/ModalShell'
 
 const APP_URL = typeof window !== 'undefined' ? window.location.origin : ''
 
@@ -594,11 +595,7 @@ export default function EquipeClient({
 
       {/* ── Modal création d'équipe ───────────────────────────────────────────── */}
       {showCreate && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowCreate(false)}>
-          <div
-            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-[32px] shadow-2xl p-4 sm:p-6 space-y-5"
-            onClick={e => e.stopPropagation()}
-          >
+        <ModalShell onClose={() => setShowCreate(false)} panelClassName="p-4 sm:p-6 space-y-5 md:max-w-md">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-[#0B0B0F]">Créer une équipe</h3>
               <CloseButton onClick={() => setShowCreate(false)} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
@@ -618,17 +615,12 @@ export default function EquipeClient({
                 {loading === 'create-team' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><PenSquare className="w-3.5 h-3.5" /> Créer</>}
               </PrimaryButton>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* ── Modal invitation ─────────────────────────────────────────────────── */}
       {showInvite && (
-        <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowInvite(false)}>
-          <div
-            className="w-full max-w-md max-h-[90vh] overflow-y-auto bg-white rounded-[32px] shadow-2xl p-4 sm:p-6 space-y-5"
-            onClick={e => e.stopPropagation()}
-          >
+        <ModalShell onClose={() => setShowInvite(false)} panelClassName="p-4 sm:p-6 space-y-5 md:max-w-md">
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-[#0B0B0F]">Inviter un membre</h3>
               <CloseButton onClick={() => setShowInvite(false)} className="md:p-2 md:-m-2 md:hover:bg-[#F0F1F3]" iconClassName="w-4 h-4 text-gray-500" />
@@ -676,8 +668,7 @@ export default function EquipeClient({
                 {loading === 'invite' ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Mail className="w-3.5 h-3.5" /> Envoyer l'invitation</>}
               </PrimaryButton>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   )

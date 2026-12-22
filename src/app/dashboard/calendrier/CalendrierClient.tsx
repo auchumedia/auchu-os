@@ -9,6 +9,7 @@ import BentoCard from '@/components/ui/BentoCard'
 import PillTabs from '@/components/ui/PillTabs'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 import CloseButton from '@/components/ui/CloseButton'
+import ModalShell from '@/components/ui/ModalShell'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -409,8 +410,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
 
       {/* ── Modal création ────────────────────────────────────────────────── */}
       {modal && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[32px] shadow-xl w-full max-w-md">
+        <ModalShell onClose={() => setModal(null)} closeOnBackdrop={false} panelClassName="md:max-w-md">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1]">
               <h3 className="font-extrabold text-[#0B0B0F]">
                 Nouvel événement — {new Date(modal + 'T12:00:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' })}
@@ -499,8 +499,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Créer'}
               </PrimaryButton>
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   )

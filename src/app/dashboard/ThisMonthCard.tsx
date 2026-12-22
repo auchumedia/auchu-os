@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { cn, formatCurrency, formatDate, formatDatetime } from '@/lib/utils'
 import CloseButton from '@/components/ui/CloseButton'
+import ModalShell from '@/components/ui/ModalShell'
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from '@/lib/finance'
 
 // Carte noire "Ce mois-ci" — owner uniquement (le parent, dashboard/page.tsx,
@@ -384,8 +385,7 @@ function EntryModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white text-[#0B0B0F] rounded-2xl shadow-2xl w-full max-w-sm p-5" onClick={e => e.stopPropagation()}>
+    <ModalShell onClose={onClose} panelClassName="text-[#0B0B0F] p-5 md:max-w-sm md:rounded-2xl">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold">{kind === 'revenue' ? 'Nouveau revenu' : 'Nouvelle dépense'}</h3>
           <CloseButton onClick={onClose} className="md:p-1 md:rounded-lg md:hover:bg-gray-100 md:text-gray-400" iconClassName="w-4 h-4" />
@@ -419,8 +419,7 @@ function EntryModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalShell>
   )
 }
 
@@ -503,11 +502,7 @@ function EntriesModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onClose}>
-      <div
-        className="bg-white text-[#0B0B0F] rounded-2xl shadow-2xl w-full max-w-md max-h-[80vh] flex flex-col"
-        onClick={e => e.stopPropagation()}
-      >
+    <ModalShell onClose={onClose} panelClassName="text-[#0B0B0F] flex flex-col md:max-w-md md:max-h-[80vh]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
           <h3 className="font-semibold">Entrées — {monthLabel}</h3>
           <CloseButton onClick={onClose} className="md:p-1 md:rounded-lg md:hover:bg-gray-100 md:text-gray-400" iconClassName="w-4 h-4" />
@@ -557,8 +552,7 @@ function EntriesModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </ModalShell>
   )
 }
 
@@ -571,8 +565,7 @@ function DisconnectConfirmModal({
   const [deleteImportedData, setDeleteImportedData] = useState(true)
 
   return (
-    <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={onCancel}>
-      <div className="bg-white text-[#0B0B0F] rounded-2xl shadow-2xl w-full max-w-sm p-5" onClick={e => e.stopPropagation()}>
+    <ModalShell onClose={onCancel} panelClassName="text-[#0B0B0F] p-5 md:max-w-sm md:rounded-2xl">
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-semibold">Déconnecter QuickBooks ?</h3>
           <CloseButton onClick={onCancel} className="md:p-1 md:rounded-lg md:hover:bg-gray-100 md:text-gray-400" iconClassName="w-4 h-4" />
@@ -601,7 +594,6 @@ function DisconnectConfirmModal({
             Déconnecter
           </button>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   )
 }

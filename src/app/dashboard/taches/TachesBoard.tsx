@@ -14,6 +14,7 @@ import EmptyState from '@/components/ui/EmptyState'
 import PillTabs from '@/components/ui/PillTabs'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 import CloseButton from '@/components/ui/CloseButton'
+import ModalShell from '@/components/ui/ModalShell'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -499,9 +500,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
 
       {/* Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
-          <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-lg overflow-hidden max-h-[90vh] overflow-y-auto">
+        <ModalShell onClose={() => setIsModalOpen(false)} panelClassName="md:max-w-lg">
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#ECEEF1]">
               <h2 className="text-base font-extrabold text-[#0B0B0F]">
                 {editingTask ? 'Modifier la tâche' : 'Nouvelle tâche'}
@@ -613,15 +612,12 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                 </PrimaryButton>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* Panneau historique des sessions */}
       {historyTaskId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setHistoryTaskId(null)} />
-          <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-md overflow-hidden max-h-[80vh] flex flex-col">
+        <ModalShell onClose={() => setHistoryTaskId(null)} panelClassName="flex flex-col md:max-w-md md:max-h-[80vh]">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1] flex-shrink-0">
               <div className="min-w-0">
                 <h2 className="text-base font-extrabold text-[#0B0B0F]">Historique</h2>
@@ -667,15 +663,12 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                 ))
               )}
             </div>
-          </div>
-        </div>
+        </ModalShell>
       )}
 
       {/* Modal ajout manuel de temps */}
       {addTimeTaskId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setAddTimeTaskId(null)} />
-          <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-sm overflow-hidden">
+        <ModalShell onClose={() => setAddTimeTaskId(null)} panelClassName="md:max-w-sm">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#ECEEF1]">
               <h2 className="text-base font-extrabold text-[#0B0B0F]">Ajouter du temps</h2>
               <CloseButton
@@ -747,8 +740,7 @@ export default function TachesBoard({ view, currentUserId, canCreate, initialTas
                 </PrimaryButton>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </>
   )

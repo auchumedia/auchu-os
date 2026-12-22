@@ -9,6 +9,7 @@ import BentoCard from '@/components/ui/BentoCard'
 import EmptyState from '@/components/ui/EmptyState'
 import { PrimaryButton, SecondaryButton } from '@/components/ui/Button'
 import CloseButton from '@/components/ui/CloseButton'
+import ModalShell from '@/components/ui/ModalShell'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -322,15 +323,7 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
 
       {/* New project modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-            onClick={() => setIsModalOpen(false)}
-          />
-
-          {/* Panel */}
-          <div className="relative bg-white rounded-[32px] shadow-2xl w-full max-w-lg overflow-hidden">
+        <ModalShell onClose={() => setIsModalOpen(false)} panelClassName="md:max-w-lg">
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#ECEEF1]">
               <h2 className="text-base font-extrabold text-[#0B0B0F]">Nouveau projet</h2>
@@ -453,8 +446,7 @@ export default function KanbanBoard({ initialProjects, clients }: KanbanBoardPro
                 </PrimaryButton>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </>
   )

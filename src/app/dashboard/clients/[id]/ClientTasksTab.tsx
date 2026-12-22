@@ -7,6 +7,7 @@ import { cn, formatDate, PRIORITY_LABELS, TASK_STATUS_LABELS } from '@/lib/utils
 import BentoCard from '@/components/ui/BentoCard'
 import { PrimaryButton } from '@/components/ui/Button'
 import CloseButton from '@/components/ui/CloseButton'
+import ModalShell from '@/components/ui/ModalShell'
 
 interface MemberOption { id: string; name: string }
 
@@ -223,9 +224,7 @@ export default function ClientTasksTab({ clientId, initialTasks, teamMembers, ca
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setIsModalOpen(false)} />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+        <ModalShell onClose={() => setIsModalOpen(false)} panelClassName="md:max-w-lg md:rounded-2xl">
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
               <h2 className="text-base font-semibold text-gray-900">Nouvelle tâche</h2>
               <CloseButton onClick={() => setIsModalOpen(false)} className="md:text-gray-400 md:hover:text-gray-700" iconClassName="w-5 h-5" />
@@ -285,8 +284,7 @@ export default function ClientTasksTab({ clientId, initialTasks, teamMembers, ca
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+        </ModalShell>
       )}
     </div>
   )
