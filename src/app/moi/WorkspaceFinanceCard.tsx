@@ -16,9 +16,9 @@ import ModalShell from '@/components/ui/ModalShell'
 // (pas de contact/catégorie de client, ces espaces n'en ont pas). Écrit via
 // /api/finance/revenus /depenses existants, avec `workspace_id: workspace.id`
 // explicite dans le corps (résolu/validé côté serveur, cf.
-// resolveWorkspaceWrite()) — permet d'afficher cette carte pour un espace
-// différent de l'espace actif (section "Betrics" sur le tableau de bord
-// "Moi", qui l'a absorbé).
+// resolveTargetWorkspace(), src/lib/workspacesServer.ts) — permet d'afficher
+// cette carte pour un espace différent de la zone courante (section
+// "Betrics" sur le tableau de bord "Moi", qui l'a absorbé).
 export default function WorkspaceFinanceCard({
   workspace, revenue, expenses, profit,
 }: {

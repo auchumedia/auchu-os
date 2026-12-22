@@ -1,6 +1,6 @@
 import type { createClient } from '@/lib/supabase/server'
 import { isAgencyWorkspace, type Workspace } from '@/lib/workspaces'
-import { RevenueChartCard, CalendarCard, WeekTasksCard, type BentoCalendarDay, type BentoWeekTask } from './Bento'
+import { RevenueChartCard, CalendarCard, WeekTasksCard, type BentoCalendarDay, type BentoWeekTask } from '../dashboard/Bento'
 import GoalCard from './GoalCard'
 import WorkspaceFinanceCard from './WorkspaceFinanceCard'
 import NotesCard from './NotesCard'
@@ -24,27 +24,27 @@ export default async function BentoGoal({
   workspace: Workspace
   now: Date
   // Betrics, "absorbé" par l'espace "Moi" (masqué du sélecteur, cf.
-  // src/lib/workspaces.ts hiddenSiblingWorkspace()) — présent uniquement
-  // quand `workspace` est l'espace personnel. Ajoute sa propre section
-  // objectif/finances, distincte de celle de `workspace`.
+  // src/lib/workspacesServer.ts resolveWorkspaceZones()) — présent
+  // uniquement quand `workspace` est l'espace personnel. Ajoute sa propre
+  // section objectif/finances, distincte de celle de `workspace`.
   siblingWorkspace?: Workspace | null
 }) {
   // Garde défensive explicite (bug du 2026-12-22 : cartes Betrics/Moi
   // visibles dans AuchuMedia après un changement d'espace) — BentoGoal ne
   // doit JAMAIS produire quoi que ce soit pour l'espace agence, même si un
   // appelant l'invoquait par erreur avec le mauvais workspace (régression
-  // future, mauvais param, etc.). Couplé à resolveWorkspaceContext()
-  // (src/lib/workspacesServer.ts, mémoïsée par requête) qui garantit déjà
-  // que page.tsx n'appelle BentoGoal qu'avec un espace non-agence — ceci est
-  // le second filet, pas le correctif principal.
+  // future, mauvais param, etc.). Couplé au fait que BentoGoal n'est plus
+  // monté que par src/app/moi/page.tsx (zone dédiée, cf. docs/workspaces-
+  // plan.md "Option A") — ceci est le second filet, pas le correctif
+  // principal.
   if (isAgencyWorkspace(workspace)) {
     console.error('[BentoGoal] rendu refusé : workspace agency reçu par erreur', workspace.id)
     return null
   }
 
   // Betrics "absorbé" : Mes tâches/Calendrier élargis aux deux espaces —
-  // cf. src/lib/workspaces.ts (même principe que workspaceOrFilterWithHiddenSibling,
-  // ici en requête directe puisque BentoGoal interroge déjà par workspace_id).
+  // même principe que workspaceOrFilterMulti() (src/lib/workspaces.ts), ici
+  // en requête directe puisque BentoGoal interroge déjà par workspace_id.
   const workspaceIds = siblingWorkspace ? [workspace.id, siblingWorkspace.id] : [workspace.id]
 
   const [goalData, sixMonthRevenue, thisMonth, calendarDays, weekTasks, noteRes, siblingData] = await Promise.all([
@@ -281,7 +281,9 @@ async function fetchWeekTasks(supabase: SupabaseClient, ownerId: string, workspa
       status: t.status,
       isLate,
       dayLabel: deadline ? DOW_LABELS[deadline.getDay()] : '—',
-      href: '/dashboard/taches',
+      // Zone /moi (cf. docs/workspaces-plan.md "Option A") — jamais
+      // /dashboard/taches, ce composant ne rend que l'espace personnel.
+      href: '/moi/mes-taches',
     }
   })
 }

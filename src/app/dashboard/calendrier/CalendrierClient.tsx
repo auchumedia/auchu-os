@@ -91,16 +91,23 @@ interface Props {
   dataOwnerId:   string
   canManageTeam: boolean
   initialClients: { id: string; name: string }[]
+  // Espace(s) de la zone courante (/dashboard = [AuchuMedia], /moi =
+  // [Moi, Betrics] si absorbé) — remplace l'ancien filtrage par cookie côté
+  // serveur : chaque GET les envoie explicitement, validés côté route API
+  // (cf. resolveTargetWorkspaces, src/lib/workspacesServer.ts).
+  workspaceIds: string[]
+  // Espace par défaut à la création — toujours envoyé explicitement dans le
+  // corps du POST (plus de cookie), cf. resolveTargetWorkspace().
+  defaultWorkspaceId: string
   // Présent uniquement dans "Moi" (qui a absorbé Betrics, cf.
   // src/lib/workspaces.ts) : affiche une pastille d'espace par événement et
-  // un sélecteur d'espace (défaut `defaultWorkspaceId`) à la création.
+  // un sélecteur d'espace à la création.
   workspaces?: CalWorkspaceOption[]
-  defaultWorkspaceId?: string
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function CalendrierClient({ userId, canManageTeam, initialClients, workspaces, defaultWorkspaceId }: Props) {
+export default function CalendrierClient({ userId, canManageTeam, initialClients, workspaces, workspaceIds, defaultWorkspaceId }: Props) {
   const workspaceById = workspaces ? new Map(workspaces.map(w => [w.id, w])) : null
   const [view,           setView]           = useState<ViewMode>('month')
 
@@ -120,7 +127,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
   const [formType,     setFormType]     = useState<CalEvtType>('tournage')
   const [formClientId, setFormClientId] = useState('')
   const [formNotes,    setFormNotes]    = useState('')
-  const [formWorkspaceId, setFormWorkspaceId] = useState(defaultWorkspaceId ?? '')
+  const [formWorkspaceId, setFormWorkspaceId] = useState(defaultWorkspaceId)
   const [saving,       setSaving]       = useState(false)
 
   // ── Computed date range ──────────────────────────────────────────────────
@@ -140,14 +147,14 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
   const fetchEvents = useCallback(async () => {
     setLoading(true)
     const [start, end] = getRangeForView()
-    const params = new URLSearchParams({ start, end })
+    const params = new URLSearchParams({ start, end, workspace_ids: workspaceIds.join(',') })
     if (teamView) params.set('team', '1')
     if (selectedMember) params.set('member', selectedMember)
     const res  = await fetch(`/api/calendrier?${params}`, { cache: 'no-store' })
     const json = await res.json()
     setEvents(json.events ?? [])
     setLoading(false)
-  }, [getRangeForView, teamView, selectedMember])
+  }, [getRangeForView, teamView, selectedMember, workspaceIds])
 
   useEffect(() => { fetchEvents() }, [fetchEvents])
 
@@ -189,7 +196,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
   function openModal(date: string) {
     setModal(date)
     setFormTitle(''); setFormType('tournage'); setFormClientId(''); setFormNotes('')
-    setFormWorkspaceId(defaultWorkspaceId ?? '')
+    setFormWorkspaceId(defaultWorkspaceId)
   }
 
   async function handleCreate() {
@@ -200,7 +207,7 @@ export default function CalendrierClient({ userId, canManageTeam, initialClients
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({
         title: formTitle, type: formType, date: modal, client_id: formClientId || null, notes: formNotes,
-        ...(workspaces ? { workspace_id: formWorkspaceId || null } : {}),
+        workspace_id: formWorkspaceId || defaultWorkspaceId,
       }),
     })
     if (res.ok) { await fetchEvents(); setModal(null) }
